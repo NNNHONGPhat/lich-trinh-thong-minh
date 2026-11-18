@@ -191,6 +191,8 @@ void main() {
     await tester.tap(find.text('Tài khoản'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('English'), 200);
+    await tester.ensureVisible(find.text('English'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     expect(settings.locale.languageCode, 'en');
