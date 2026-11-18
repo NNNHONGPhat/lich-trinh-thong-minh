@@ -1,0 +1,22 @@
+# Địa danh du lịch ở Việt Nam có toạ độ và ảnh (Wikidata).
+# Chạy tại https://query.wikidata.org hoặc qua tool/build_places.ps1
+SELECT ?item ?vi ?en ?desc ?coord ?image ?type ?sitelinks WHERE {
+  ?item wdt:P17 wd:Q881 ;
+        wdt:P625 ?coord ;
+        wdt:P18 ?image ;
+        wdt:P31 ?type ;
+        wikibase:sitelinks ?sitelinks .
+  VALUES ?type {
+    wd:Q33506 wd:Q207694 wd:Q17431399                     # bảo tàng
+    wd:Q44539 wd:Q5393308 wd:Q199451 wd:Q160742            # chùa, đền, tháp
+    wd:Q16970 wd:Q2977 wd:Q32815 wd:Q1370598               # nhà thờ, thánh đường
+    wd:Q16560 wd:Q57831 wd:Q23413 wd:Q1081138 wd:Q839954   # cung điện, thành, di tích
+    wd:Q4989906 wd:Q570116 wd:Q12280 wd:Q174782            # tượng đài, điểm tham quan, cầu, quảng trường
+    wd:Q40080 wd:Q34038 wd:Q23397 wd:Q8502 wd:Q46169       # biển, thác, hồ, núi, VQG
+    wd:Q35509 wd:Q23442 wd:Q39594 wd:Q133056 wd:Q39816     # hang, đảo, vịnh, đèo, thung lũng
+    wd:Q22698 wd:Q1107656 wd:Q43501 wd:Q37654              # công viên, vườn, sở thú, chợ
+  }
+  OPTIONAL { ?item rdfs:label ?vi FILTER(lang(?vi) = "vi") }
+  OPTIONAL { ?item rdfs:label ?en FILTER(lang(?en) = "en") }
+  OPTIONAL { ?item schema:description ?desc FILTER(lang(?desc) = "vi") }
+}

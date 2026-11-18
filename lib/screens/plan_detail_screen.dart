@@ -1,0 +1,458 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app_state.dart';
+import '../l10n/strings.dart';
+import '../data/photos.dart';
+import '../models/plan.dart';
+import '../services/maps.dart';
+import '../ui/category_style.dart';
+import '../ui/place_photo.dart';
+import '../utils/format.dart';
+
+/// Xem lịch trình theo dòng thời gian và phản hồi từng mục để app học thói quen.
+class PlanDetailScreen extends StatelessWidget {
+  const PlanDetailScreen({super.key, required this.planId});
+
+  final String planId;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final state = AppScope.of(context);
+    final plan = state.planById(planId);
+    if (plan == null) {
+      return Scaffold(appBar: AppBar(), body: Center(child: Text(s.planDeleted)));
+    }
+
+    final actions = [
+      IconButton(
+        tooltip: s.delete,
+        icon: const Icon(Icons.delete_outline),
+        onPressed: () async {
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: Text(s.deletePlanQ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.cancel)),
+                FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(s.delete)),
+              ],
+            ),
+          );
+          if (ok == true && context.mounted) {
+            Navigator.pop(context);
+            await state.deletePlan(plan.id);
+          }
+        },
+      ),
+    ];
+
+    if (plan.days <= 1) {
+      return Scaffold(
+        appBar: AppBar(title: Text(plan.title), actions: actions),
+        body: _DayTimeline(plan: plan, day: 0),
+      );
+    }
+    return DefaultTabController(
+      length: plan.days,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(plan.title),
+          actions: actions,
+          bottom: TabBar(
+            isScrollable: plan.days > 3,
+            tabs: [
+              for (var d = 0; d < plan.days; d++)
+                Tab(text: s.dayTab(d + 1, fmtDate(plan.startDate.add(Duration(days: d))).substring(0, 5))),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [for (var d = 0; d < plan.days; d++) _DayTimeline(plan: plan, day: d)],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _openMaps(BuildContext context, Uri uri) async {
+  final s = S.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  var ok = false;
+  try {
+    ok = await GoogleMaps.open(uri);
+  } catch (_) {}
+  if (!ok) messenger.showSnackBar(SnackBar(content: Text(s.mapsOpenFailed)));
+}
+
+class _DayTimeline extends StatelessWidget {
+  const _DayTimeline({required this.plan, required this.day});
+
+  final Plan plan;
+  final int day;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final items = plan.itemsForDay(day);
+    final cost = items.fold(0, (sum, i) => sum + i.cost);
+    final stops = [for (final i in items) if (i.mapsQuery != null) i.mapsQuery!];
+    final allVerified = items.where((i) => i.cost > 0).every((i) => i.priceVerified);
+    final trackBudget = AppScope.of(context).tripPrefs.trackBudget;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      children: [
+        if (plan.unscheduled.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(20)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.notEnoughTime, style: text.titleSmall?.copyWith(color: scheme.onErrorContainer)),
+                const SizedBox(height: 4),
+                Text(plan.unscheduled.join('\n'), style: TextStyle(color: scheme.onErrorContainer)),
+              ],
+            ),
+          ),
+        if (plan.kind == PlanKind.travel) ...[
+          if (trackBudget) ...[
+            Text(s.dayCostLabel, style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
+            Text('${allVerified ? '' : '~'}${fmtMoney(cost)}', style: text.headlineSmall),
+            const SizedBox(height: 12),
+          ],
+          if (stops.isNotEmpty) ...[
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.secondary,
+                foregroundColor: scheme.onSecondary,
+              ),
+              onPressed: () => _openMaps(context, GoogleMaps.route(stops)),
+              icon: const Icon(Icons.route_rounded, size: 20),
+              label: Text(s.dayRoute),
+            ),
+          ],
+          if (!allVerified || stops.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(top: 14, bottom: 4),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 18, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(s.unverifiedNotice,
+                        style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.45)),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 12),
+        ],
+        if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(s.noActivities, textAlign: TextAlign.center),
+          ),
+        for (var i = 0; i < items.length; i++)
+          _ItemTile(plan: plan, item: items[i], isLast: i == items.length - 1),
+        const SizedBox(height: 12),
+        Text(s.feedbackTip,
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant), textAlign: TextAlign.center),
+      ],
+    );
+  }
+}
+
+class _ItemTile extends StatelessWidget {
+  const _ItemTile({required this.plan, required this.item, required this.isLast});
+
+  final Plan plan;
+  final PlanItem item;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final state = AppScope.read(context);
+    final postponed = item.status == ItemStatus.postponed;
+    final skipped = item.status == ItemStatus.skipped || postponed;
+    final done = item.status == ItemStatus.done;
+    final isMeal = item.kind == ItemKind.meal;
+    final dotColor = done
+        ? scheme.tertiary
+        : isMeal
+            ? scheme.outline
+            : scheme.primary;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 50,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(fmtMinute(item.startMinute), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(fmtMinute(item.endMinute), style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 24,
+            child: Column(
+              children: [
+                const SizedBox(height: 18),
+                Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: done ? dotColor : scheme.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: dotColor, width: 3),
+                  ),
+                ),
+                if (!isLast) Expanded(child: Container(width: 2, color: scheme.outlineVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 4, 10),
+                decoration: BoxDecoration(
+                  color: isMeal ? scheme.surfaceContainerLow : scheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (item.refId != null && photoFor(item.refId!) != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 10, bottom: 10),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: AspectRatio(
+                            aspectRatio: 16 / 7,
+                            child: PlacePhoto(id: item.refId!, category: item.category),
+                          ),
+                        ),
+                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(
+                            done ? Icons.check_circle_rounded : categoryIcon(item.category),
+                            size: 18,
+                            color: done ? scheme.tertiary : scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            style: text.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              decoration: skipped ? TextDecoration.lineThrough : null,
+                              color: skipped ? scheme.outline : null,
+                            ),
+                          ),
+                        ),
+                        if (item.isLearnable) _StatusMenu(plan: plan, item: item, state: state),
+                      ],
+                    ),
+                    if (item.note.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, right: 10),
+                        child: Text(item.note, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                      ),
+                    if (postponed)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('↪ ${s.postponedLabel}',
+                            style: text.bodySmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700)),
+                      ),
+                    if (item.rating != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('★' * item.rating! + '☆' * (5 - item.rating!),
+                            style: const TextStyle(color: Color(0xFFF4A259))),
+                      ),
+                    if (item.mapsQuery != null) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (AppScope.of(context).tripPrefs.trackBudget) _PriceTag(item: item),
+                          _MapsButton(
+                            icon: Icons.directions_rounded,
+                            label: s.directions,
+                            filled: true,
+                            onTap: () => _openMaps(context, GoogleMaps.directionsTo(item.mapsQuery!)),
+                          ),
+                          _MapsButton(
+                            icon: Icons.place_outlined,
+                            label: s.viewOnMaps,
+                            onTap: () => _openMaps(context, GoogleMaps.search(item.mapsQuery!)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PriceTag extends StatelessWidget {
+  const _PriceTag({required this.item});
+
+  final PlanItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    if (!item.costKnown) return const SizedBox.shrink();
+    final price = item.cost == 0 ? s.free : fmtMoney(item.cost);
+    final label = item.priceVerified ? price : '~$price · ${s.estimated}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(label,
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant)),
+    );
+  }
+}
+
+class _MapsButton extends StatelessWidget {
+  const _MapsButton({required this.icon, required this.label, required this.onTap, this.filled = false});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = filled ? scheme.onPrimary : scheme.primary;
+    return Material(
+      color: filled ? scheme.primary : scheme.primaryContainer.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: fg),
+              const SizedBox(width: 4),
+              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusMenu extends StatelessWidget {
+  const _StatusMenu({required this.plan, required this.item, required this.state});
+
+  final Plan plan;
+  final PlanItem item;
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return SizedBox(
+      width: 36,
+      height: 28,
+      child: PopupMenuButton<String>(
+        padding: EdgeInsets.zero,
+        iconSize: 20,
+        onSelected: (v) async {
+          switch (v) {
+            case 'done':
+              await state.setItemStatus(plan, item, ItemStatus.done);
+            case 'skip':
+              await state.setItemStatus(plan, item, ItemStatus.skipped);
+            case 'reset':
+              await state.setItemStatus(plan, item, ItemStatus.planned);
+            case 'rate':
+              if (!context.mounted) return;
+              final r = await _askRating(context, s, item.rating ?? 4);
+              if (r != null) await state.rateItem(plan, item, r);
+          }
+        },
+        itemBuilder: (_) => [
+          PopupMenuItem(value: 'done', child: Text(s.markDone)),
+          PopupMenuItem(value: 'skip', child: Text(s.markSkip)),
+          PopupMenuItem(value: 'rate', child: Text(s.rate)),
+          if (item.status != ItemStatus.planned) PopupMenuItem(value: 'reset', child: Text(s.resetStatus)),
+        ],
+      ),
+    );
+  }
+
+  Future<int?> _askRating(BuildContext context, S s, int initial) {
+    var value = initial;
+    return showDialog<int>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setState) => AlertDialog(
+          title: Text(item.title),
+          content: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 1; i <= 5; i++)
+                IconButton(
+                  icon: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
+                      color: const Color(0xFFF4A259), size: 32),
+                  onPressed: () => setState(() => value = i),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: Text(s.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(c, value), child: Text(s.save)),
+          ],
+        ),
+      ),
+    );
+  }
+}
