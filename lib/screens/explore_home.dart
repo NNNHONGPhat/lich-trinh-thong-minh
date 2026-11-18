@@ -440,7 +440,7 @@ class _PhotoHeader extends StatelessWidget {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       child: SizedBox(
-        height: 272 + top,
+        height: 312 + top,
         child: Stack(
           fit: StackFit.expand,
           children: [
