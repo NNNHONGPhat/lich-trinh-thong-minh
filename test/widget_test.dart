@@ -216,9 +216,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(find.text('Bạn thích loại địa điểm nào?'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Nhịp đi chơi'), 200);
+    final page = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Nhịp đi chơi'), 200, scrollable: page);
     expect(find.text('Nhịp đi chơi'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Gợi ý lịch trình'), 200);
+    await tester.scrollUntilVisible(find.text('Gợi ý lịch trình'), 200, scrollable: page);
     await tester.tap(find.text('Gợi ý lịch trình'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ngày 1'), findsOneWidget);
