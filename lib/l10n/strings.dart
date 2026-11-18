@@ -503,7 +503,7 @@ class S {
   String get locationDenied => _t('Chưa được cấp quyền vị trí. Bật lại trong Cài đặt của điện thoại.',
       'Location permission denied. Enable it in your phone settings.');
   String get nearYou => _t('Gần bạn', 'Near you');
-  String get homeHeadline => _t('Hôm nay bạn muốn đi đâu?', 'Where to today?');
+  String get homeHeadline => _t('Ngày của bạn,\ntheo cách của bạn', 'Your day,\nyour way');
   String get partMorning => _t('Buổi sáng', 'Morning');
   String get partAfternoon => _t('Buổi chiều', 'Afternoon');
   String get partEvening => _t('Buổi tối', 'Evening');
