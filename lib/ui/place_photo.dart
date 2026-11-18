@@ -30,15 +30,7 @@ class PlacePhoto extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = photoFor(id);
     final scheme = Theme.of(context).colorScheme;
-    final fallback = Container(
-      color: scheme.primaryContainer,
-      alignment: Alignment.center,
-      child: Icon(
-        categoryIcon(category),
-        size: 40,
-        color: scheme.onPrimaryContainer.withValues(alpha: 0.6),
-      ),
-    );
+    final fallback = PlaceArt(id: id, category: category);
     // Trong lúc tải: nền màu nhạt, tải xong thì ảnh hiện dần lên.
     Widget fadeIn(
       BuildContext context,
@@ -137,5 +129,71 @@ class PhotoCreditLine extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 11, color: color),
     );
+  }
+}
+
+/// Ô minh hoạ cho địa điểm chưa có ảnh chụp thật: dải màu theo loại địa điểm,
+/// biểu tượng lớn và vài biểu tượng nhỏ làm hoạ tiết. Mỗi địa điểm lệch màu và
+/// vị trí hoạ tiết một chút (theo id) nên các ô cạnh nhau không giống hệt nhau.
+/// Không dùng lại ảnh của nơi khác để tránh hiểu nhầm.
+class PlaceArt extends StatelessWidget {
+  const PlaceArt({super.key, required this.id, required this.category});
+
+  final String id;
+  final String category;
+
+  @override
+  Widget build(BuildContext context) {
+    final seed = id.codeUnits.fold(7, (a, b) => (a * 31 + b) & 0x7fffffff);
+    final (c1, c2) = categoryGradient(category);
+    final shift = ((seed % 21) - 10).toDouble(); // lệch sắc độ ±10°
+    Color tint(Color c) {
+      final h = HSLColor.fromColor(c);
+      return h.withHue((h.hue + shift) % 360).toColor();
+    }
+
+    final icon = categoryIcon(category);
+    final angle = (seed % 7) * 0.12 - 0.36;
+    return LayoutBuilder(builder: (context, box) {
+      final big = (box.biggest.shortestSide * 0.42).clamp(28.0, 96.0);
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment(-1 + (seed % 5) * 0.2, -1),
+            end: const Alignment(1, 1),
+            colors: [tint(c1), tint(c2)],
+          ),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Hoạ tiết: biểu tượng mờ lớn tràn mép.
+            Positioned(
+              right: -big * 0.35,
+              bottom: -big * 0.3,
+              child: Transform.rotate(
+                angle: angle,
+                child: Icon(icon, size: big * 2.2, color: Colors.white.withValues(alpha: 0.12)),
+              ),
+            ),
+            Positioned(
+              left: box.maxWidth * (0.08 + (seed % 3) * 0.05),
+              top: box.maxHeight * 0.12,
+              child: Icon(icon, size: big * 0.45, color: Colors.white.withValues(alpha: 0.18)),
+            ),
+            Center(
+              child: Container(
+                padding: EdgeInsets.all(big * 0.22),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.2),
+                ),
+                child: Icon(icon, size: big * 0.62, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
@@ -27,6 +28,10 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
   int _days = 2;
   late TripPrefs _prefs;
   bool _busy = false;
+  late final TextEditingController _daysCtl;
+  late final TextEditingController _budgetCtl;
+
+  static const maxDays = 30;
 
   @override
   void initState() {
@@ -35,8 +40,23 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
     if (state.cities.isNotEmpty) _city = state.cities.first;
     if (widget.initialCity != null && state.cities.contains(widget.initialCity)) _city = widget.initialCity;
     if (widget.initialStart != null) _start = dateOnly(widget.initialStart!);
-    if (widget.initialDays != null) _days = widget.initialDays!.clamp(1, 5);
     _prefs = state.tripPrefs;
+    _days = (widget.initialDays ?? _prefs.days).clamp(1, maxDays);
+    _daysCtl = TextEditingController(text: '$_days');
+    _budgetCtl = TextEditingController(text: groupThousands(_prefs.totalBudget));
+  }
+
+  @override
+  void dispose() {
+    _daysCtl.dispose();
+    _budgetCtl.dispose();
+    super.dispose();
+  }
+
+  void _setDays(int d) {
+    final v = d.clamp(1, maxDays);
+    setState(() => _days = v);
+    if (_daysCtl.text != '$v') _daysCtl.text = '$v';
   }
 
   Future<void> _create() async {
@@ -111,14 +131,35 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
               },
             ),
           ),
-          section(s.daysLabel(_days)),
-          Slider(
-            min: 1,
-            max: 5,
-            divisions: 4,
-            value: _days.toDouble(),
-            label: s.nDays(_days),
-            onChanged: (v) => setState(() => _days = v.round()),
+          section(s.tripDaysLabel),
+          Row(
+            children: [
+              IconButton.filledTonal(
+                onPressed: _days > 1 ? () => _setDays(_days - 1) : null,
+                icon: const Icon(Icons.remove_rounded),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _daysCtl,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+                  decoration: InputDecoration(suffixText: s.nDays(_days).replaceAll(RegExp(r'^\d+\s*'), '')),
+                  style: text.titleLarge,
+                  onChanged: (v) {
+                    final n = int.tryParse(v);
+                    if (n != null && n >= 1) setState(() => _days = n.clamp(1, maxDays));
+                  },
+                  onEditingComplete: () => _setDays(_days),
+                ),
+              ),
+              const SizedBox(width: 12),
+              IconButton.filledTonal(
+                onPressed: _days < maxDays ? () => _setDays(_days + 1) : null,
+                icon: const Icon(Icons.add_rounded),
+              ),
+            ],
           ),
           section(s.sectionInterests),
           Wrap(
@@ -158,14 +199,26 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
             onChanged: (v) => setState(() => _prefs = _prefs.copyWith(trackBudget: v)),
           ),
           if (_prefs.trackBudget) ...[
-            Text(s.budgetLabel(fmtMoney(_prefs.dailyBudget)), style: text.titleSmall),
-            Slider(
-              min: 200000,
-              max: 5000000,
-              divisions: 48,
-              value: _prefs.dailyBudget.toDouble().clamp(200000, 5000000),
-              label: fmtMoney(_prefs.dailyBudget),
-              onChanged: (v) => setState(() => _prefs = _prefs.copyWith(dailyBudget: v.round())),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _budgetCtl,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, const ThousandsFormatter()],
+              decoration: InputDecoration(
+                labelText: s.totalBudgetLabel,
+                prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
+                suffixText: 'đ',
+              ),
+              onChanged: (v) => setState(
+                () => _prefs = _prefs.copyWith(totalBudget: int.tryParse(v.replaceAll('.', '')) ?? 0),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                s.perDayBudget(fmtMoney(_prefs.copyWith(days: _days).dailyBudget)),
+                style: text.bodyMedium?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
           const SizedBox(height: 20),
@@ -179,5 +232,19 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
         ],
       ),
     );
+  }
+}
+
+/// Tự chèn dấu chấm hàng nghìn khi gõ số tiền ("3000000" -> "3.000.000").
+class ThousandsFormatter extends TextInputFormatter {
+  const ThousandsFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll('.', '');
+    if (digits.isEmpty) return newValue.copyWith(text: '');
+    final n = int.tryParse(digits.length > 12 ? digits.substring(0, 12) : digits) ?? 0;
+    final text = groupThousands(n);
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }

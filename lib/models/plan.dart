@@ -120,6 +120,7 @@ class Plan {
     this.days = 1,
     this.city,
     this.unscheduled = const [],
+    this.budget,
   });
 
   final String id;
@@ -134,13 +135,19 @@ class Plan {
   /// Tên các việc không xếp được vào lịch (chỉ dùng cho lịch hằng ngày).
   final List<String> unscheduled;
 
+  /// Tổng ngân sách cả chuyến (VND) người dùng nhập; null = không theo dõi chi phí.
+  final int? budget;
+
+  /// Ngân sách chia đều cho mỗi ngày.
+  int? get budgetPerDay => budget == null ? null : budget! ~/ (days < 1 ? 1 : days);
+
   List<PlanItem> itemsForDay(int day) =>
       items.where((i) => i.dayIndex == day).toList()
         ..sort((a, b) => a.startMinute.compareTo(b.startMinute));
 
   int get totalCost => items.fold(0, (s, i) => s + i.cost);
 
-  Plan copyWith({List<PlanItem>? items}) => Plan(
+  Plan copyWith({List<PlanItem>? items, int? budget}) => Plan(
         id: id,
         kind: kind,
         title: title,
@@ -150,6 +157,7 @@ class Plan {
         items: items ?? this.items,
         createdAt: createdAt,
         unscheduled: unscheduled,
+        budget: budget ?? this.budget,
       );
 
   Map<String, dynamic> toJson() => {
@@ -162,6 +170,7 @@ class Plan {
         'items': items.map((i) => i.toJson()).toList(),
         'unscheduled': unscheduled,
         'created_at': createdAt.toIso8601String(),
+        if (budget != null) 'budget': budget,
       };
 
   factory Plan.fromJson(Map<String, dynamic> j) => Plan(
@@ -176,5 +185,6 @@ class Plan {
             .toList(),
         unscheduled: ((j['unscheduled'] as List?) ?? const []).cast<String>(),
         createdAt: DateTime.parse(j['created_at'] as String),
+        budget: (j['budget'] as num?)?.toInt(),
       );
 }

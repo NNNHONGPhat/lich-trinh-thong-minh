@@ -100,7 +100,8 @@ class _DayTimeline extends StatelessWidget {
     final cost = items.fold(0, (sum, i) => sum + i.cost);
     final stops = [for (final i in items) if (i.mapsQuery != null) i.mapsQuery!];
     final allVerified = items.where((i) => i.cost > 0).every((i) => i.priceVerified);
-    final trackBudget = AppScope.of(context).tripPrefs.trackBudget;
+    final trackBudget = plan.budget != null;
+    final unknown = items.where((i) => i.kind == ItemKind.activity && !i.costKnown).length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
@@ -121,8 +122,12 @@ class _DayTimeline extends StatelessWidget {
           ),
         if (plan.kind == PlanKind.travel) ...[
           if (trackBudget) ...[
-            Text(s.dayCostLabel, style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
-            Text('${allVerified ? '' : '~'}${fmtMoney(cost)}', style: text.headlineSmall),
+            _DayBudget(
+              budget: plan.budgetPerDay!,
+              known: cost,
+              approx: !allVerified,
+              unknown: unknown,
+            ),
             const SizedBox(height: 12),
           ],
           if (stops.isNotEmpty) ...[
@@ -305,7 +310,7 @@ class _ItemTile extends StatelessWidget {
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (AppScope.of(context).tripPrefs.trackBudget) _PriceTag(item: item),
+                          if (plan.budget != null) _PriceTag(item: item),
                           _MapsButton(
                             icon: Icons.directions_rounded,
                             label: s.directions,
@@ -452,6 +457,53 @@ class _StatusMenu extends StatelessWidget {
             FilledButton(onPressed: () => Navigator.pop(c, value), child: Text(s.save)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Ngân sách của một ngày (tổng ngân sách chia đều theo số ngày) và phần giá đã biết.
+/// Quán / chợ chưa có giá thì ghi rõ số điểm chưa rõ giá thay vì cộng thành 0 đ.
+class _DayBudget extends StatelessWidget {
+  const _DayBudget({required this.budget, required this.known, required this.approx, required this.unknown});
+
+  final int budget;
+  final int known;
+  final bool approx;
+  final int unknown;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final over = known > budget;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(20)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.dayBudgetLabel, style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          Text(fmtMoney(budget), style: text.headlineSmall),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: budget <= 0 ? 0 : (known / budget).clamp(0.0, 1.0),
+              minHeight: 6,
+              backgroundColor: scheme.surfaceContainerHighest,
+              color: over ? scheme.error : scheme.primary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            s.knownCost('${approx ? '~' : ''}${fmtMoney(known)}'),
+            style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: over ? scheme.error : null),
+          ),
+          if (unknown > 0)
+            Text(s.unknownPriceCount(unknown), style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+        ],
       ),
     );
   }

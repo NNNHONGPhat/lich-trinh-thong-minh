@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../data/task_templates.dart';
 import '../l10n/strings.dart';
+import '../ui/time_wheel_picker.dart';
 import '../models/categories.dart';
 import '../models/habit.dart';
 import '../models/routine.dart';
@@ -83,13 +84,10 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
   }
 
   Future<void> _pickTime(int initial) async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: initial ~/ 60, minute: initial % 60),
-    );
+    final t = await showTimeWheel(context, initialMinute: initial);
     if (t != null) {
       setState(() {
-        _reminder = t.hour * 60 + t.minute;
+        _reminder = t;
         _reminderTouched = true;
       });
     }

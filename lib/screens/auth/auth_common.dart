@@ -8,7 +8,6 @@ import '../../config.dart';
 import '../../l10n/strings.dart';
 import '../../services/local_auth.dart';
 import '../../services/supabase_repository.dart';
-import '../../ui/place_photo.dart';
 import '../splash_screen.dart';
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -86,7 +85,7 @@ class AuthScaffold extends StatelessWidget {
                   Positioned.fill(
                     child: ClipRRect(
                       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
-                      child: PlacePhoto(id: showBack ? 'ha-chua-cau' : 'city-dalat', overlay: true),
+                      child: const _BrandHeader(),
                     ),
                   ),
                   if (showBack)
@@ -386,3 +385,57 @@ class _GooglePainter extends CustomPainter {
 /// kèm email để điền sẵn. Dùng ValueNotifier để vẫn hiện được kể cả khi màn
 /// đăng ký bị đóng tự động.
 final authNotice = ValueNotifier<({String message, String? email})?>(null);
+
+/// Nền đầu trang đăng nhập/đăng ký: dải màu thương hiệu (cùng tông với logo),
+/// điểm vài vòng tròn mờ và đường lộ trình chấm chấm — gọn, không dùng ảnh chụp.
+class _BrandHeader extends StatelessWidget {
+  const _BrandHeader();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFF7A45), Color(0xFFE9505E), Color(0xFFD6336C)],
+          ),
+        ),
+        child: CustomPaint(painter: _RoutePainter(), size: Size.infinite),
+      );
+}
+
+class _RoutePainter extends CustomPainter {
+  const _RoutePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final soft = Paint()..color = Colors.white.withValues(alpha: 0.10);
+    canvas.drawCircle(Offset(size.width * 0.88, size.height * 0.18), size.height * 0.42, soft);
+    canvas.drawCircle(Offset(size.width * 0.06, size.height * 0.95), size.height * 0.35, soft);
+
+    // Đường lộ trình chấm chấm nối 3 điểm dừng.
+    final path = Path()
+      ..moveTo(size.width * 0.12, size.height * 0.62)
+      ..cubicTo(size.width * 0.32, size.height * 0.20, size.width * 0.55, size.height * 0.80, size.width * 0.86, size.height * 0.44);
+    final dash = Paint()
+      ..color = Colors.white.withValues(alpha: 0.55)
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 16) {
+        canvas.drawPath(metric.extractPath(d, d + 7), dash);
+      }
+    }
+    final dot = Paint()..color = Colors.white.withValues(alpha: 0.9);
+    for (final t in [0.0, 0.5, 1.0]) {
+      final m = path.computeMetrics().first;
+      final pos = m.getTangentForOffset(m.length * t)!.position;
+      canvas.drawCircle(pos, 7, dot);
+      canvas.drawCircle(pos, 12, Paint()..color = Colors.white.withValues(alpha: 0.25));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

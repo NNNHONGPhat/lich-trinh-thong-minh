@@ -21,3 +21,17 @@ IconData categoryIcon(String category) => switch (category) {
       'personal' => Icons.person_outline,
       _ => Icons.event_outlined,
     };
+
+/// Cặp màu nền cho ô minh hoạ của từng loại địa điểm.
+(Color, Color) categoryGradient(String category) => switch (category) {
+      'food' || 'meal' => (const Color(0xFFFF8A4C), const Color(0xFFE0435A)),
+      'cafe' => (const Color(0xFFB07A4F), const Color(0xFF6B4430)),
+      'shopping' => (const Color(0xFFF2A93B), const Color(0xFFD9622B)),
+      'park' => (const Color(0xFF5CC38A), const Color(0xFF2E8A6B)),
+      'nature' => (const Color(0xFF4FB48A), const Color(0xFF2B6F8F)),
+      'culture' => (const Color(0xFFC0794F), const Color(0xFF7A3E4A)),
+      'relax' => (const Color(0xFF4CB8E0), const Color(0xFF2F6FB8)),
+      'nightlife' => (const Color(0xFF7C5CE0), const Color(0xFF3A2C7A)),
+      'adventure' => (const Color(0xFF8CB04A), const Color(0xFF4F7A33)),
+      _ => (const Color(0xFF7A8BB0), const Color(0xFF45507A)),
+    };

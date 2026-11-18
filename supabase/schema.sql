@@ -158,3 +158,6 @@ alter table public.profiles add column if not exists favorites jsonb;
 -- (RLS ở trên vẫn đảm bảo mỗi người chỉ thấy dữ liệu của mình).
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
+
+-- Tổng ngân sách cả chuyến (VND) người dùng nhập; app chia đều theo số ngày.
+alter table public.plans add column if not exists budget bigint;

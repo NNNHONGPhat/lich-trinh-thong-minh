@@ -9,6 +9,8 @@ class AppSettings extends ChangeNotifier {
   static const _kIntro = 'settings.intro_seen';
   static const _kReminders = 'settings.reminders';
   static const _kLead = 'settings.reminder_lead';
+  static const _kAlarm = 'settings.alarm_style';
+  static const _kAskedPerms = 'settings.asked_permissions';
 
   /// Các mức "nhắc trước" cho người dùng chọn (phút).
   static const leadOptions = [0, 5, 10, 15, 30];
@@ -19,6 +21,12 @@ class AppSettings extends ChangeNotifier {
   bool remindersEnabled = true;
   int reminderLead = 10;
 
+  /// Nhắc kiểu báo thức: chuông báo thức kêu lặp lại + rung cho tới khi bấm, hiện cả khi khoá máy.
+  bool alarmStyle = true;
+
+  /// Đã hỏi quyền thông báo / báo thức / vị trí lần đầu chưa.
+  bool askedPermissions = false;
+
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     locale = Locale(p.getString(_kLocale) ?? 'vi');
@@ -26,6 +34,8 @@ class AppSettings extends ChangeNotifier {
     introSeen = p.getBool(_kIntro) ?? false;
     remindersEnabled = p.getBool(_kReminders) ?? true;
     reminderLead = p.getInt(_kLead) ?? 10;
+    alarmStyle = p.getBool(_kAlarm) ?? true;
+    askedPermissions = p.getBool(_kAskedPerms) ?? false;
     notifyListeners();
   }
 
@@ -57,6 +67,17 @@ class AppSettings extends ChangeNotifier {
     reminderLead = minutes;
     notifyListeners();
     await (await SharedPreferences.getInstance()).setInt(_kLead, minutes);
+  }
+
+  Future<void> setAlarmStyle(bool value) async {
+    alarmStyle = value;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setBool(_kAlarm, value);
+  }
+
+  Future<void> setAskedPermissions() async {
+    askedPermissions = true;
+    await (await SharedPreferences.getInstance()).setBool(_kAskedPerms, true);
   }
 
 }

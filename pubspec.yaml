@@ -42,6 +42,7 @@ dependencies:
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
   crypto: ^3.0.8
+  geolocator: ^14.0.1
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +71,8 @@ flutter:
     - assets/places/
     # Địa danh cả nước (Wikidata) - sinh bằng tool/build_places.ps1
     - assets/data/
+    # Logo app
+    - assets/branding/
 
   fonts:
     - family: BeVietnamPro

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import '../services/location.dart';
+import '../services/reminders.dart';
+import '../settings.dart';
 import 'explore_home.dart';
 import 'habits_dashboard.dart';
 import 'reminder_banner.dart';
@@ -22,6 +25,36 @@ class _HomeScreenState extends State<HomeScreen> {
   int _tab = const int.fromEnvironment('INITIAL_TAB');
 
   void _open(int i) => setState(() => _tab = i);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askPermissionsOnce());
+  }
+
+  /// Lần đầu vào app: giải thích rồi xin quyền thông báo, báo thức và vị trí như các app khác.
+  Future<void> _askPermissionsOnce() async {
+    final settings = SettingsScope.read(context);
+    final reminders = ReminderScope.of(context);
+    if (settings.askedPermissions || !reminders.isReady || !mounted) return;
+    final s = S.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.notifications_active_rounded),
+        title: Text(s.permsTitle),
+        content: Text(s.permsBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.permsLater)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(s.permsAllow)),
+        ],
+      ),
+    );
+    await settings.setAskedPermissions();
+    if (ok != true) return;
+    await reminders.requestPermission();
+    if (await LocationService.requestPermission()) await LocationService.refresh();
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -147,7 +147,16 @@ class SupabaseRepository extends Repository {
       (await client.from('plans').select().order('created_at')).map(Plan.fromJson).toList();
 
   @override
-  Future<void> savePlan(Plan plan) => client.from('plans').upsert({...plan.toJson(), 'user_id': _uid});
+  Future<void> savePlan(Plan plan) async {
+    final row = {...plan.toJson(), 'user_id': _uid};
+    try {
+      await client.from('plans').upsert(row);
+    } on PostgrestException catch (e) {
+      // Máy chủ chưa có cột budget (chưa chạy schema.sql mới): lưu phần còn lại.
+      if (!row.containsKey('budget') || !e.message.contains('budget')) rethrow;
+      await client.from('plans').upsert(row..remove('budget'));
+    }
+  }
 
   @override
   Future<void> deletePlan(String id) => client.from('plans').delete().eq('id', id);

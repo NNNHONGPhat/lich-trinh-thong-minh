@@ -6,8 +6,6 @@ import '../models/habit.dart';
 import '../services/habit_engine.dart';
 import '../ui/category_style.dart';
 import '../ui/check_in_feedback.dart';
-import '../ui/place_photo.dart';
-import '../ui/scenery.dart';
 import '../utils/format.dart';
 import 'habit_editor_screen.dart';
 
@@ -132,15 +130,25 @@ class _PlayerCard extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(28),
       child: Container(
-        color: const Color(0xFF1F2A44),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF2A2F4F), Color(0xFF3B2A4D)],
+          ),
+        ),
         child: Stack(
           children: [
+            // Hai vòng sáng mờ trang trí, không dùng ảnh minh hoạ.
+            Positioned(
+              right: -40,
+              top: -50,
+              child: _Glow(size: 170, color: scheme.primary.withValues(alpha: 0.28)),
+            ),
             const Positioned(
-              right: -10,
-              bottom: 0,
-              width: 170,
-              height: 100,
-              child: Opacity(opacity: 0.3, child: Scenery(palette: ScenePalette.dusk, seed: 9)),
+              right: 40,
+              bottom: -60,
+              child: _Glow(size: 120, color: Color(0x33F4A259)),
             ),
             Padding(
               padding: const EdgeInsets.all(18),
@@ -451,7 +459,7 @@ class _EmptyHabits extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 140, child: PlacePhoto(id: 'dl-cau-dat')),
+          const _HabitIconsBanner(),
           Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -469,6 +477,58 @@ class _EmptyHabits extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Glow extends StatelessWidget {
+  const _Glow({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+        ),
+      );
+}
+
+/// Đầu thẻ "chưa có thói quen": các biểu tượng thói quen tiêu biểu thay cho ảnh phong cảnh.
+class _HabitIconsBanner extends StatelessWidget {
+  const _HabitIconsBanner();
+
+  static const _items = [
+    (Icons.self_improvement_rounded, Color(0xFF7C6CF2)),
+    (Icons.directions_run_rounded, Color(0xFFFF7A45)),
+    (Icons.menu_book_rounded, Color(0xFF2BA58F)),
+    (Icons.water_drop_rounded, Color(0xFF3A8DFF)),
+    (Icons.bedtime_rounded, Color(0xFFE9505E)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 120,
+      color: scheme.surfaceContainerHigh,
+      alignment: Alignment.center,
+      child: Wrap(
+        spacing: 12,
+        children: [
+          for (final (icon, color) in _items)
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
+              child: Icon(icon, color: color, size: 26),
+            ),
         ],
       ),
     );

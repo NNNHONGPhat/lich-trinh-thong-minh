@@ -31,3 +31,6 @@ final _rand = Random();
 String newId() =>
     '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
     '${_rand.nextInt(0x7fffffff).toRadixString(36)}';
+
+/// "3000000" -> "3.000.000" (không kèm "đ").
+String groupThousands(int n) => fmtMoney(n).replaceAll(' đ', '');

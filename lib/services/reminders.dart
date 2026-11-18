@@ -57,6 +57,8 @@ class ReminderService {
   static const actionDone = 'done';
   static const actionSkip = 'skip';
   static const _channelId = 'plan_reminders';
+  // Kênh báo thức riêng: kênh Android không đổi được âm thanh sau khi tạo.
+  static const _alarmChannelId = 'plan_alarms';
   static const _habitCategory = 'habit';
   static const _tripCategory = 'trip';
   static const _maxScheduled = 60; // iOS chỉ giữ tối đa 64 thông báo chờ.
@@ -71,6 +73,9 @@ class ReminderService {
 
   /// Ngôn ngữ của nội dung thông báo.
   S s = const S();
+
+  /// Đã khởi tạo được thông báo hệ thống (false trên web và trong test).
+  bool get isReady => _ready;
 
   bool get supportsSystemNotifications =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
@@ -119,7 +124,14 @@ class ReminderService {
     if (!_ready) return false;
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      if (android != null) return await android.requestNotificationsPermission() ?? false;
+      if (android != null) {
+        final granted = await android.requestNotificationsPermission() ?? false;
+        // Nhắc đúng phút (Android 12+) và hiện toàn màn hình khi khoá máy (Android 14+).
+        if (!(await android.canScheduleExactNotifications() ?? true)) await android.requestExactAlarmsPermission();
+        if (settings.alarmStyle) await android.requestFullScreenIntentPermission();
+        scheduleSoon();
+        return granted;
+      }
       final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
       if (ios != null) return await ios.requestPermissions(alert: true, badge: true, sound: true) ?? false;
     } catch (e) {
@@ -244,13 +256,25 @@ class ReminderService {
     return parts.join(' · ');
   }
 
-  NotificationDetails _details(bool habit) => NotificationDetails(
+  NotificationDetails _details(bool habit) {
+    final alarm = settings.alarmStyle;
+    return NotificationDetails(
         android: AndroidNotificationDetails(
-          _channelId,
-          s.remindersChannel,
-          importance: Importance.high,
-          priority: Priority.high,
-          category: AndroidNotificationCategory.reminder,
+          alarm ? _alarmChannelId : _channelId,
+          alarm ? s.alarmChannel : s.remindersChannel,
+          importance: alarm ? Importance.max : Importance.high,
+          priority: alarm ? Priority.max : Priority.high,
+          category: alarm ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.reminder,
+          playSound: true,
+          // Báo thức: dùng chuông báo thức của máy, phát qua luồng âm thanh báo thức.
+          sound: alarm ? const UriAndroidNotificationSound('content://settings/system/alarm_alert') : null,
+          audioAttributesUsage: alarm ? AudioAttributesUsage.alarm : AudioAttributesUsage.notification,
+          enableVibration: true,
+          vibrationPattern: Int64List.fromList(alarm ? [0, 800, 400, 800, 400, 800] : [0, 300, 200, 300]),
+          fullScreenIntent: alarm,
+          // FLAG_INSISTENT (4): chuông + rung lặp lại cho tới khi người dùng bấm.
+          additionalFlags: alarm ? Int32List.fromList([4]) : null,
+          autoCancel: true,
           actions: habit
               ? [
                   AndroidNotificationAction(actionCheckIn, s.checkIn, showsUserInterface: true),
@@ -261,8 +285,13 @@ class ReminderService {
                   AndroidNotificationAction(actionSkip, s.markSkip, showsUserInterface: true),
                 ],
         ),
-        iOS: DarwinNotificationDetails(categoryIdentifier: habit ? _habitCategory : _tripCategory),
+        iOS: DarwinNotificationDetails(
+          categoryIdentifier: habit ? _habitCategory : _tripCategory,
+          presentSound: true,
+          interruptionLevel: alarm ? InterruptionLevel.timeSensitive : InterruptionLevel.active,
+        ),
       );
+  }
 
   Future<void> _onResponse(NotificationResponse response) async {
     final parts = response.payload?.split('|');

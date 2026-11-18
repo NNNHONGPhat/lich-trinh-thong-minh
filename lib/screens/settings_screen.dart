@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../l10n/strings.dart';
+import '../services/location.dart';
 import '../services/reminders.dart';
 import '../settings.dart';
 import 'photo_credits_screen.dart';
@@ -145,6 +146,31 @@ class SettingsScreen extends StatelessWidget {
                           ),
                       ],
                     ),
+                  ),
+                if (settings.remindersEnabled && ReminderScope.of(context).supportsSystemNotifications)
+                  SwitchListTile(
+                    secondary: Icon(Icons.alarm_rounded, color: scheme.primary),
+                    title: Text(s.alarmStyleTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(s.alarmStyleSub),
+                    value: settings.alarmStyle,
+                    onChanged: (v) async {
+                      await settings.setAlarmStyle(v);
+                      if (v && context.mounted) await ReminderScope.of(context).requestPermission();
+                    },
+                  ),
+                if (ReminderScope.of(context).supportsSystemNotifications)
+                  ListTile(
+                    leading: Icon(Icons.my_location_rounded, color: scheme.primary),
+                    title: Text(s.locationTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(s.locationSub),
+                    onTap: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      if (await LocationService.requestPermission()) {
+                        await LocationService.refresh();
+                      } else {
+                        messenger.showSnackBar(SnackBar(content: Text(s.locationDenied)));
+                      }
+                    },
                   ),
                 if (!ReminderScope.of(context).supportsSystemNotifications)
                   Padding(

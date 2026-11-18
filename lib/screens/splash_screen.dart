@@ -2,9 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 import '../ui/place_photo.dart';
-import '../ui/scenery.dart';
 
-/// Logo: một khung phong cảnh nhỏ bo góc.
+/// Logo app (assets/branding/logo.png — cùng hình với icon ngoài màn hình chính).
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 88});
 
@@ -15,17 +14,15 @@ class AppLogo extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.05),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(size * 0.3),
+        borderRadius: BorderRadius.circular(size * 0.26),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 10)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 24, offset: const Offset(0, 10)),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.25),
-        child: const Scenery(palette: ScenePalette.sunrise, seed: 7, sunX: 0.62, sunY: 0.42),
+        borderRadius: BorderRadius.circular(size * 0.26),
+        child: Image.asset('assets/branding/logo.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
       ),
     );
   }
@@ -69,6 +66,8 @@ class SplashScreen extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
+                      const AppLogo(size: 92),
+                      const SizedBox(height: 20),
                       Text(
                         s.appName,
                         textAlign: TextAlign.center,

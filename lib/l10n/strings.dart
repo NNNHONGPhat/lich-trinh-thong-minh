@@ -146,6 +146,12 @@ class S {
   String get sectionInterests => _t('Bạn thích loại địa điểm nào?', 'What do you enjoy?');
   String get sectionPace => _t('Nhịp đi chơi', 'Travel pace');
   String budgetLabel(String money) => _t('Ngân sách vui chơi mỗi ngày: $money', 'Daily activity budget: $money');
+  String get tripDaysLabel => _t('Số ngày đi', 'Number of days');
+  String get totalBudgetLabel => _t('Tổng ngân sách cả chuyến', 'Total trip budget');
+  String perDayBudget(String money) => _t('Chia đều: ~$money mỗi ngày', 'Split evenly: ~$money per day');
+  String get dayBudgetLabel => _t('Ngân sách ngày này', 'Budget for this day');
+  String knownCost(String money) => _t('Đã biết giá: $money', 'Known prices: $money');
+  String unknownPriceCount(int n) => _t('$n điểm chưa rõ giá', '$n stops without a price');
   String pace(Pace p) => switch (p) {
         Pace.relaxed => _t('Thong thả', 'Relaxed'),
         Pace.balanced => _t('Vừa phải', 'Balanced'),
@@ -217,6 +223,8 @@ class S {
       : const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'][d - 1];
   String get reminderTime => _t('Giờ nhắc', 'Reminder time');
   String get pickTime => _t('Chọn giờ', 'Pick a time');
+  String get hourUnit => _t('giờ', 'h');
+  String get minuteUnit => _t('phút', 'min');
   String suggestedTime(String t) => _t('Gợi ý: $t', 'Suggested: $t');
   String suggestReason(String key) => switch (key) {
         'learned' => _t('theo giờ bạn hay check-in', 'based on when you usually check in'),
@@ -469,6 +477,27 @@ class S {
   String get movedToTomorrow => _t('Đã dời sang ngày mai', 'Moved to tomorrow');
   String get postponedLabel => _t('Dời sang mai', 'Moved to tomorrow');
   String get remindersChannel => _t('Nhắc lịch trình', 'Plan reminders');
+  String get alarmChannel => _t('Báo thức lịch trình', 'Plan alarms');
+  String get alarmStyleTitle => _t('Nhắc kiểu báo thức', 'Alarm-style reminders');
+  String get alarmStyleSub => _t(
+      'Chuông báo thức kêu và rung liên tục tới khi bạn bấm, hiện cả khi đang khoá máy.',
+      'Alarm tone and vibration repeat until you respond, even on the lock screen.');
+  String get permsTitle => _t('Cho phép nhắc nhở và vị trí', 'Allow reminders and location');
+  String get permsBody => _t(
+      'Để nhắc bạn đúng giờ như báo thức (có chuông, rung) kể cả khi đã thoát app, và gợi ý địa điểm '
+          'gần bạn chính xác hơn, app cần:\n\n• Thông báo\n• Báo thức & lời nhắc\n• Vị trí chính xác\n\n'
+          'Bạn có thể đổi lại trong Cài đặt của điện thoại bất cứ lúc nào.',
+      'To remind you on time like an alarm (sound and vibration) even after you leave the app, and to '
+          'suggest places near you more accurately, the app needs:\n\n• Notifications\n• Alarms & reminders\n'
+          '• Precise location\n\nYou can change this in your phone settings at any time.');
+  String get permsAllow => _t('Cho phép', 'Allow');
+  String get permsLater => _t('Để sau', 'Not now');
+  String get locationTitle => _t('Dùng vị trí của tôi', 'Use my location');
+  String get locationSub => _t('Gợi ý thành phố và địa điểm gần bạn', 'Suggest the city and places near you');
+  String get locationDenied => _t('Chưa được cấp quyền vị trí. Bật lại trong Cài đặt của điện thoại.',
+      'Location permission denied. Enable it in your phone settings.');
+  String get nearYou => _t('Gần bạn', 'Near you');
+  String distanceKm(String km) => _t('Cách $km km', '$km km away');
 
   // ---------- Chi phí tuỳ chọn ----------
   String get trackBudgetTitle =>

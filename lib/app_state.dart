@@ -200,15 +200,19 @@ class AppState extends ChangeNotifier {
     required TripPrefs prefs,
     S s = const S(),
   }) async {
-    tripPrefs = prefs;
-    await repo.saveTripPrefs(prefs);
+    tripPrefs = prefs.copyWith(days: days);
+    await repo.saveTripPrefs(tripPrefs);
     final places = await repo.placesInCity(city);
+    // Ngân sách tổng chia đều cho số ngày người dùng chọn.
+    final perTrip = prefs.copyWith(days: days);
     final plan = TravelRecommender(
       routine: routine ?? const Routine(),
-      prefs: prefs,
+      prefs: perTrip,
       learner: learner,
       s: s,
-    ).buildTrip(title: title, city: city, startDate: startDate, days: days, places: places);
+    )
+        .buildTrip(title: title, city: city, startDate: startDate, days: days, places: places)
+        .copyWith(budget: prefs.trackBudget ? prefs.totalBudget : null);
     await _putPlan(plan);
     return plan;
   }

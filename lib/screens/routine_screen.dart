@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../l10n/strings.dart';
+import '../ui/time_wheel_picker.dart';
 import '../models/routine.dart';
 import '../utils/format.dart';
 
@@ -25,11 +26,8 @@ class _RoutineScreenState extends State<RoutineScreen> {
   }
 
   Future<void> _pick(int minute, Routine Function(int) apply) async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
-    );
-    if (t != null) setState(() => _r = apply(t.hour * 60 + t.minute));
+    final t = await showTimeWheel(context, initialMinute: minute);
+    if (t != null) setState(() => _r = apply(t));
   }
 
   Future<void> _save() async {

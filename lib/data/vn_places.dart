@@ -128,14 +128,6 @@ Future<VnData> loadVnData({AssetBundle? bundle}) async {
   return (open, close.clamp(open + 15, 24 * 60));
 }
 
-/// Ảnh minh hoạ cho quán / chợ / công viên không có ảnh riêng (dùng lại ảnh đã ghi nguồn).
-const _illustrations = {
-  'food': ['dl-banh-can-nha-chung', 'dl-nem-ba-hung', 'dl-banh-trang-di-dinh', 'ha-cao-lau-thanh', 'ha-mi-quang-ong-hai', 'ha-white-rose'],
-  'cafe': ['dl-cafe-tung', 'ha-reaching-out'],
-  'shopping': ['dl-cho', 'ha-cho', 'dl-cho-dem'],
-  'park': ['dl-vuon-hoa', 'dl-ho-xuan-huong'],
-};
-
 Future<List<PhotoCredit>> _loadOsm(AssetBundle bundle, List<Place> places) async {
   final ByteData bytes;
   try {
@@ -148,7 +140,10 @@ Future<List<PhotoCredit>> _loadOsm(AssetBundle bundle, List<Place> places) async
   final photos = <PhotoCredit>[];
   for (final p in (j['places'] as List).cast<Map<String, dynamic>>()) {
     final id = p['id'] as String;
-    final category = p['category'] as String;
+    final cuisine = p['cuisine'] as String?;
+    var category = p['category'] as String;
+    // OSM đôi khi gắn amenity=cafe cho quán nướng / hải sản: đưa về mục ăn uống.
+    if (category == 'cafe' && isMealCuisine(cuisine)) category = 'food';
     final hoursText = p['opening_hours'] as String?;
     final parsed = parseOsmHours(hoursText);
     final (open, close) = parsed ?? _osmDefaultHours(category);
@@ -165,27 +160,23 @@ Future<List<PhotoCredit>> _loadOsm(AssetBundle bundle, List<Place> places) async
       durationMinutes: category == 'park' ? 60 : 50,
       costKnown: false,
       hoursKnown: parsed != null,
-      cuisine: p['cuisine'] as String?,
+      cuisine: cuisine,
       openingHoursText: hoursText,
       phone: p['phone'] as String?,
       website: p['website'] as String?,
       source: p['osm'] as String?,
     ));
-    final pool = _illustrations[category];
-    if (pool != null) {
-      final base = photoFor(pool[id.codeUnits.fold(0, (a, b) => a + b) % pool.length]);
-      if (base != null) {
-        photos.add(PhotoCredit(
-          id: id,
-          author: base.author,
-          license: base.license,
-          licenseUrl: base.licenseUrl,
-          source: base.source,
-          illustrative: true,
-          assetPath: base.asset,
-        ));
-      }
-    }
   }
+  // Quán / chợ / công viên từ OSM không có ảnh riêng: app vẽ ô minh hoạ (PlaceArt)
+  // thay vì lấy ảnh của nơi khác.
   return photos;
 }
+
+final _mealCuisine = RegExp(
+    r'seafood|grill|bbq|barbecue|vietnamese|noodle|pho\b|rice|hotpot|steak|pizza|burger|chicken|regional|asian|chinese|korean|japanese|thai|indian|italian|french|western|international|vegetarian|vegan|buffet|fish',
+    caseSensitive: false);
+final _drinkCuisine = RegExp(r'coffee|tea|juice|bubble|dessert|ice_cream|cake|smoothie', caseSensitive: false);
+
+/// Món chính (cơm, bún, nướng, hải sản…) chứ không phải đồ uống / ăn vặt.
+bool isMealCuisine(String? cuisine) =>
+    cuisine != null && _mealCuisine.hasMatch(cuisine) && !_drinkCuisine.hasMatch(cuisine);

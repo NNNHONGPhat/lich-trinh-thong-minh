@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../l10n/strings.dart';
 import '../models/place.dart';
+import '../services/location.dart';
 import '../data/photos.dart';
 import '../ui/place_photo.dart';
 import '../ui/travel_widgets.dart';
@@ -28,7 +29,21 @@ class _ExploreHomeState extends State<ExploreHome> {
   int _heroPage = 0;
 
   @override
+  void initState() {
+    super.initState();
+    LocationService.current.addListener(_onLocation);
+    LocationService.refresh();
+  }
+
+  void _onLocation() {
+    if (!mounted) return;
+    setState(() => _heroPage = 0);
+    if (_hero.hasClients) _hero.jumpToPage(0);
+  }
+
+  @override
   void dispose() {
+    LocationService.current.removeListener(_onLocation);
     _hero.dispose();
     super.dispose();
   }
@@ -55,6 +70,22 @@ class _ExploreHomeState extends State<ExploreHome> {
       ..sort((a, b) => (state.placesByCity[b]?.length ?? 0).compareTo(state.placesByCity[a]?.length ?? 0));
     if (featured.length > 8) featured.removeRange(8, featured.length);
     final places = state.allPlaces;
+    // Có vị trí: thành phố gần nhất lên đầu banner (các dải ăn uống / cà phê theo thành phố đó),
+    // và dải "Gần bạn" gồm 10 nơi gần nhất trong bán kính 30 km.
+    final here = LocationService.current.value;
+    var nearby = <Place>[];
+    if (here != null && places.isNotEmpty) {
+      double d(Place p) => distanceKm(here.lat, here.lng, p.lat, p.lng);
+      final byDistance = [...places]..sort((a, b) => d(a).compareTo(d(b)));
+      nearby = byDistance.where((p) => d(p) <= 30).take(10).toList();
+      final city = byDistance.first.city;
+      if (d(byDistance.first) <= 60) {
+        featured
+          ..remove(city)
+          ..insert(0, city);
+        if (featured.length > 8) featured.removeLast();
+      }
+    }
     final interests = state.tripPrefs.interests;
     // Gợi ý: hợp sở thích, mỗi thành phố một nơi để đa dạng.
     final liked = [
@@ -286,6 +317,11 @@ class _ExploreHomeState extends State<ExploreHome> {
               ),
             ),
           ),
+
+          if (nearby.isNotEmpty) ...[
+            SliverToBoxAdapter(child: SectionHeader(s.nearYou)),
+            SliverToBoxAdapter(child: _TicketRow(places: nearby)),
+          ],
 
           // ---------- Thói quen hôm nay ----------
           SliverToBoxAdapter(child: _HabitStrip(onTap: () => widget.onOpenTab(1))),

@@ -91,7 +91,7 @@ void main() {
     });
 
     test('không theo dõi chi phí thì không bị giới hạn ngân sách', () {
-      const tight = TripPrefs(interests: {'adventure'}, dailyBudget: 200000);
+      const tight = TripPrefs(interests: {'adventure'}, totalBudget: 200000, days: 1);
       final saving = _rec(tight.copyWith(trackBudget: true))
           .buildTrip(title: 't', city: 'Đà Lạt', startDate: DateTime(2026, 12, 1), days: 1, places: dalat);
       final free =

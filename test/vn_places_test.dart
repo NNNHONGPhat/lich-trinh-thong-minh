@@ -77,7 +77,7 @@ void main() {
     }
   });
 
-  test('Dữ liệu OSM: ghi nguồn, ảnh là minh hoạ, không bịa giá, không có chuỗi lớn', () async {
+  test('Dữ liệu OSM: ghi nguồn, không mượn ảnh nơi khác, không bịa giá, không có chuỗi lớn', () async {
     final vn = await loadVnData();
     final chain = RegExp(r'highlands|starbucks|kfc|lotteria|jollibee|phúc long|circle k|the coffee house', caseSensitive: false);
     for (final p in vn.places.where((p) => p.fromOsm)) {
@@ -85,8 +85,8 @@ void main() {
       expect(p.costKnown, isFalse, reason: p.name);
       expect(p.rating, isNull, reason: p.name);
       expect(chain.hasMatch(p.name), isFalse, reason: p.name);
-      final photo = photoFor(p.id);
-      if (photo != null) expect(photo.illustrative, isTrue, reason: p.name);
+      expect(photoFor(p.id), isNull, reason: p.name);
+      if (p.category == 'cafe') expect(isMealCuisine(p.cuisine), isFalse, reason: p.name);
     }
   });
 }

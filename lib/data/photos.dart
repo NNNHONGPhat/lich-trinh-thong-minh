@@ -1,5 +1,5 @@
-﻿/// áº¢nh Ä‘á»‹a Ä‘iá»ƒm láº¥y tá»« Wikimedia Commons (giáº¥y phÃ©p tá»± do, cáº§n ghi nguá»“n).
-/// File nÃ y Ä‘Æ°á»£c sinh tá»± Ä‘á»™ng tá»« káº¿t quáº£ tra cá»©u; xem `placePhotoList`.
+/// Ảnh địa điểm lấy từ Wikimedia Commons (giấy phép tự do, cần ghi nguồn).
+/// File này được sinh tự động từ kết quả tra cứu; xem `placePhotoList`.
 class PhotoCredit {
   const PhotoCredit({
     required this.id,
@@ -16,11 +16,11 @@ class PhotoCredit {
   final String author;
   final String license;
 
-  /// Trang mÃ´ táº£ áº£nh trÃªn Wikimedia Commons.
+  /// Trang mô tả ảnh trên Wikimedia Commons.
   final String source;
   final String? licenseUrl;
 
-  /// áº¢nh minh hoáº¡ (mÃ³n Äƒn / hoáº¡t Ä‘á»™ng), khÃ´ng chá»¥p táº¡i Ä‘Ãºng Ä‘á»‹a Ä‘iá»ƒm Ä‘Ã³.
+  /// Ảnh minh hoạ (món ăn / hoạt động), không chụp tại đúng địa điểm đó.
   final bool illustrative;
 
   /// Ảnh tải qua mạng (Wikimedia). Null = ảnh đóng gói sẵn trong app.
@@ -32,7 +32,7 @@ class PhotoCredit {
   final String? assetPath;
 
   String get asset => assetPath ?? 'assets/places/$id.jpg';
-  String get credit => '$author Â· $license Â· Wikimedia Commons';
+  String get credit => '$author · $license · Wikimedia Commons';
 }
 
 const placePhotoList = <PhotoCredit>[

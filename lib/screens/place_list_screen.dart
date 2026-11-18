@@ -34,12 +34,9 @@ class _PlaceListScreenState extends State<PlaceListScreen> {
     super.dispose();
   }
 
-  static bool matches(Place p, String q) {
-    final words = foldVietnamese(q.trim()).split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    final hay = foldVietnamese(
-        '${p.name} ${p.city} ${p.address ?? ''} ${p.description} ${p.category} ${p.cuisine ?? ''}');
-    return words.every(hay.contains);
-  }
+  static bool matches(Place p, String q) =>
+      phraseMatch(p.name, q) || phraseMatch(p.city, q) || phraseMatch(p.address ?? '', q) ||
+      phraseMatch(p.cuisine ?? '', q);
 
   @override
   Widget build(BuildContext context) {
@@ -47,14 +44,19 @@ class _PlaceListScreenState extends State<PlaceListScreen> {
     final state = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     final q = _query.text;
-    final folded = foldVietnamese(q.trim());
+    final blank = q.trim().isEmpty;
     bool hit(Place p) =>
-        folded.isEmpty || matches(p, q) || foldVietnamese(s.category(p.category)).contains(folded) ||
-        (p.cuisine != null && foldVietnamese(s.cuisine(p.cuisine!)).contains(folded));
+        blank || matches(p, q) || phraseMatch(s.category(p.category), q) ||
+        (p.cuisine != null && phraseMatch(s.cuisine(p.cuisine!), q));
+    // Gõ đúng tên thành phố (vd. "Phú Quốc") thì địa điểm của thành phố đó lên đầu.
+    int cityFirst(Place p) => !blank && phraseMatch(p.city, q) ? 1 : 0;
     final results = [
       for (final p in state.allPlaces)
         if ((widget.filter?.call(p) ?? true) && hit(p)) p,
-    ]..sort((a, b) => b.rank.compareTo(a.rank));
+    ]..sort((a, b) {
+        final c = cityFirst(b).compareTo(cityFirst(a));
+        return c != 0 ? c : b.rank.compareTo(a.rank);
+      });
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
