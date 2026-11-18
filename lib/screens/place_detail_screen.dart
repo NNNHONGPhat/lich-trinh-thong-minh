@@ -167,7 +167,7 @@ class PlaceDetailScreen extends StatelessWidget {
                                   ? '${p.openingHoursText} · ${s.fromOsmNote}'
                                   : !p.hoursKnown
                                       ? '${s.noInfoYet} · ${s.checkOnMapsShort}'
-                                      : '${fmtMinute(p.openMinute)} – ${fmtMinute(p.closeMinute)} · ${s.estimated}'),
+                                      : '${hoursRange(s, p, sep: ' – ')} · ${s.estimated}'),
                           info(Icons.hourglass_bottom_rounded, s.visitTime(s.duration(p.durationMinutes)),
                               s.duration(p.durationMinutes)),
                           info(Icons.place_outlined, s.addressLabel, p.address ?? '${p.name}, ${p.city}'),

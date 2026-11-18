@@ -140,6 +140,25 @@ class ReminderService {
     return false;
   }
 
+  /// Đặt một lần nhắc thử sau 10 giây để người dùng nghe chuông / thấy rung.
+  Future<bool> testReminder() async {
+    if (!_ready) return false;
+    try {
+      await _plugin.zonedSchedule(
+        id: 999001,
+        scheduledDate: tz.TZDateTime.now(tz.local).add(const Duration(seconds: 10)),
+        notificationDetails: _details(false),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        title: s.testReminderTitle,
+        body: s.testReminderBody,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('Test reminder failed: $e');
+      return false;
+    }
+  }
+
   void scheduleSoon() {
     s = S(vi: settings.locale.languageCode != 'en');
     _debounce?.cancel();

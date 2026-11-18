@@ -11,7 +11,7 @@ import 'photo_credits_screen.dart';
 import 'routine_screen.dart';
 
 /// Phiên bản đang cài (đọc từ hệ thống lúc mở app; web / test dùng số trong pubspec).
-String get appVersion => UpdateChecker.installed.isEmpty ? '1.3.0' : UpdateChecker.installed;
+String get appVersion => UpdateChecker.installed.isEmpty ? '1.4.0' : UpdateChecker.installed;
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -159,6 +159,21 @@ class SettingsScreen extends StatelessWidget {
                     onChanged: (v) async {
                       await settings.setAlarmStyle(v);
                       if (v && context.mounted) await ReminderScope.of(context).requestPermission();
+                    },
+                  ),
+                if (settings.remindersEnabled && ReminderScope.of(context).supportsSystemNotifications)
+                  ListTile(
+                    leading: Icon(Icons.notifications_rounded, color: scheme.primary),
+                    title: Text(s.testReminder, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(s.testReminderSub),
+                    onTap: () async {
+                      final reminders = ReminderScope.of(context);
+                      final messenger = ScaffoldMessenger.of(context);
+                      final granted = await reminders.requestPermission();
+                      final ok = granted && await reminders.testReminder();
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(ok ? s.testReminderScheduled : s.notifPermissionDenied)),
+                      );
                     },
                   ),
                 if (ReminderScope.of(context).supportsSystemNotifications)

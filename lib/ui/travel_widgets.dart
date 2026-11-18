@@ -151,7 +151,7 @@ class PlaceCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Flexible(
                         child: Text(
-                          '${fmtMinute(p.openMinute)}–${fmtMinute(p.closeMinute)}',
+                          hoursRange(s, p),
                           overflow: TextOverflow.ellipsis,
                           style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                         ),
@@ -355,3 +355,8 @@ class RatingOrCity extends StatelessWidget {
     );
   }
 }
+
+/// "07:00–21:00", hoặc "Mở cả ngày" với nơi mở 24/24 (OSM ghi 24/7).
+String hoursRange(S s, Place p, {String sep = '–'}) => p.openMinute <= 0 && p.closeMinute >= 24 * 60
+    ? s.open24h
+    : '${fmtMinute(p.openMinute)}$sep${fmtMinute(p.closeMinute)}';

@@ -444,6 +444,12 @@ class S {
   String get directions => _t('Chỉ đường', 'Directions');
   String get viewOnMaps => _t('Xem trên Maps', 'View on Maps');
   String get dayRoute => _t('Lộ trình cả ngày', 'Full-day route');
+  String get open24h => _t('Mở cả ngày', 'Open 24 hours');
+  String get testReminder => _t('Thử nhắc ngay', 'Test a reminder');
+  String get testReminderSub => _t('Sau 10 giây sẽ có một lần nhắc thử. Bạn có thể thoát app để kiểm tra.', 'A test reminder fires in 10 seconds. You can leave the app to check.');
+  String get testReminderTitle => _t('Nhắc thử', 'Test reminder');
+  String get testReminderBody => _t('Chuông và rung đang hoạt động. Bấm để tắt.', 'Sound and vibration work. Tap to dismiss.');
+  String get testReminderScheduled => _t('Đã đặt nhắc thử sau 10 giây.', 'Test reminder set for 10 seconds from now.');
   String get estimated => _t('ước tính', 'est.');
   String get free => _t('Miễn phí', 'Free');
   String get unverifiedNotice => _t(

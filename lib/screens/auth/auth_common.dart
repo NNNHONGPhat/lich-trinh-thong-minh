@@ -393,13 +393,7 @@ class _BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFF7A45), Color(0xFFE9505E), Color(0xFFD6336C)],
-          ),
-        ),
+        decoration: BoxDecoration(gradient: brandGradient),
         child: CustomPaint(painter: _RoutePainter(), size: Size.infinite),
       );
 }
