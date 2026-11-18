@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_state.dart';
+import '../../config.dart';
 import '../../l10n/strings.dart';
 import '../../services/local_auth.dart';
 import '../../services/supabase_repository.dart';
@@ -256,13 +257,15 @@ class _SocialSignInButtonsState extends State<SocialSignInButtons> {
           busy: _busy == OAuthProvider.google,
           onTap: available && _busy == null ? () => _signIn(OAuthProvider.google) : null,
         ),
-        const SizedBox(height: 10),
-        _SocialButton(
-          logo: const _FacebookLogo(),
-          label: s.continueWithFacebook,
-          busy: _busy == OAuthProvider.facebook,
-          onTap: available && _busy == null ? () => _signIn(OAuthProvider.facebook) : null,
-        ),
+        if (AppConfig.facebookLogin) ...[
+          const SizedBox(height: 10),
+          _SocialButton(
+            logo: const _FacebookLogo(),
+            label: s.continueWithFacebook,
+            busy: _busy == OAuthProvider.facebook,
+            onTap: available && _busy == null ? () => _signIn(OAuthProvider.facebook) : null,
+          ),
+        ],
         if (!available)
           Padding(
             padding: const EdgeInsets.only(top: 8),
