@@ -245,6 +245,7 @@ void main() {
       await state.load();
       final settings = AppSettings();
       await settings.load();
+      await settings.setReminderLead(10);
       final service = ReminderService(state: state, settings: settings);
 
       final now = DateTime.now();
