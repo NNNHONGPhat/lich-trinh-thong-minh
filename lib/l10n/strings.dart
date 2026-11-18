@@ -508,6 +508,7 @@ class S {
   String get partAfternoon => _t('Buổi chiều', 'Afternoon');
   String get partEvening => _t('Buổi tối', 'Evening');
   String get partAnytime => _t('Bất kỳ lúc nào', 'Any time');
+  String timeToDo(String name) => _t('Đến giờ: $name', 'Time for: $name');
   String get yourArea => _t('Khu vực của bạn', 'Your area');
   String get exploringCity => _t('Đang xem', 'Exploring');
   String distanceKm(String km) => _t('Cách $km km', '$km km away');

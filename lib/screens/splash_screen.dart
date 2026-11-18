@@ -31,7 +31,7 @@ class AppLogo extends StatelessWidget {
 const brandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFFA83CE6)],
+  colors: [Color(0xFFFF8A4C), Color(0xFFE8673A), Color(0xFFC9441E)],
 );
 
 /// Màn chờ lúc mở app: nền màu thương hiệu, logo hiện dần lên, không có vòng quay.

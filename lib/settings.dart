@@ -19,10 +19,10 @@ class AppSettings extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.system;
   bool introSeen = false;
   bool remindersEnabled = true;
-  int reminderLead = 10;
+  int reminderLead = 0;
 
   /// Nhắc kiểu báo thức: chuông báo thức kêu lặp lại + rung cho tới khi bấm, hiện cả khi khoá máy.
-  bool alarmStyle = true;
+  bool alarmStyle = false;
 
   /// Đã hỏi quyền thông báo / báo thức / vị trí lần đầu chưa.
   bool askedPermissions = false;
@@ -33,8 +33,8 @@ class AppSettings extends ChangeNotifier {
     themeMode = ThemeMode.values.asNameMap()[p.getString(_kTheme)] ?? ThemeMode.system;
     introSeen = p.getBool(_kIntro) ?? false;
     remindersEnabled = p.getBool(_kReminders) ?? true;
-    reminderLead = p.getInt(_kLead) ?? 10;
-    alarmStyle = p.getBool(_kAlarm) ?? true;
+    reminderLead = p.getInt(_kLead) ?? 0;
+    alarmStyle = p.getBool(_kAlarm) ?? false;
     askedPermissions = p.getBool(_kAskedPerms) ?? false;
     notifyListeners();
   }

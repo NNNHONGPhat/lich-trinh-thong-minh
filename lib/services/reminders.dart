@@ -56,7 +56,9 @@ class ReminderService {
   static const actionCheckIn = 'checkin';
   static const actionDone = 'done';
   static const actionSkip = 'skip';
-  static const _channelId = 'plan_reminders';
+  // Kênh mới (v2): mức "khẩn" để hiện cửa sổ bật lên ở đầu màn hình kèm âm báo tin nhắn.
+  // Kênh Android không đổi được mức ưu tiên sau khi tạo, nên phải dùng id mới.
+  static const _channelId = 'habit_popup_v2';
   // Kênh báo thức riêng: kênh Android không đổi được âm thanh sau khi tạo.
   static const _alarmChannelId = 'plan_alarms';
   static const _habitCategory = 'habit';
@@ -241,24 +243,44 @@ class ReminderService {
       var count = 0;
       for (final e in upcoming(now, days: _daysAhead)) {
         if (count >= _maxScheduled) break;
-        final at = e.start.subtract(Duration(minutes: settings.reminderLead));
-        if (!at.isAfter(now)) continue;
-        await _plugin.zonedSchedule(
-          id: e.key.hashCode & 0x7fffffff,
-          scheduledDate: tz.TZDateTime.from(at, tz.local),
-          notificationDetails: _details(e.isHabit),
-          androidScheduleMode: mode,
-          title: '${fmtMinute(e.start.hour * 60 + e.start.minute)} · ${e.title}',
-          body: _body(e),
-          payload: e.isHabit
+        final payload = e.isHabit
               ? 'h|${e.habit!.id}|${e.start.toIso8601String().substring(0, 10)}'
-              : 'p|${e.plan!.id}|${e.item!.id}',
-        );
-        count++;
+              : 'p|${e.plan!.id}|${e.item!.id}';
+        final lead = settings.reminderLead;
+        // Nhắc trước (nếu chọn) và luôn có một lần nhắc ĐÚNG GIỜ bắt đầu.
+        for (final (at, onTime) in [
+          if (lead > 0) (e.start.subtract(Duration(minutes: lead)), false),
+          (e.start, true),
+        ]) {
+          if (!at.isAfter(now) || count >= _maxScheduled) continue;
+          await _plugin.zonedSchedule(
+            id: (onTime ? '${e.key}@start' : e.key).hashCode & 0x7fffffff,
+            scheduledDate: tz.TZDateTime.from(at, tz.local),
+            notificationDetails: _details(e.isHabit),
+            androidScheduleMode: mode,
+            title: onTime
+                ? s.timeToDo(e.title)
+                : '${fmtMinute(e.start.hour * 60 + e.start.minute)} · ${e.title}',
+            body: onTime ? _bodyAt(e) : _body(e),
+            payload: payload,
+          );
+          count++;
+        }
       }
     } catch (e) {
       debugPrint('Scheduling reminders failed: $e');
     }
+  }
+
+  /// Nội dung lần nhắc đúng giờ: thời lượng, nghỉ, chuỗi ngày.
+  String _bodyAt(ReminderEntry e) {
+    final h = e.habit;
+    final parts = [s.duration(e.durationMinutes), if (h != null && h.restMinutes > 0) s.restAfter(h.restMinutes)];
+    if (h != null) {
+      final streak = HabitEngine.visibleStreak(h, e.start, state.stats);
+      if (streak > 0) parts.add(s.keepStreak(streak));
+    }
+    return parts.join(' · ');
   }
 
   String _body(ReminderEntry e) {
@@ -281,8 +303,11 @@ class ReminderService {
         android: AndroidNotificationDetails(
           alarm ? _alarmChannelId : _channelId,
           alarm ? s.alarmChannel : s.remindersChannel,
-          importance: alarm ? Importance.max : Importance.high,
-          priority: alarm ? Priority.max : Priority.high,
+          // Mức cao nhất: hiện cửa sổ bật lên (heads-up) ở đầu màn hình kể cả khi đang dùng app khác.
+          importance: Importance.max,
+          priority: Priority.max,
+          visibility: NotificationVisibility.public,
+          ticker: s.remindersChannel,
           category: alarm ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.reminder,
           playSound: true,
           // Báo thức: dùng chuông báo thức của máy, phát qua luồng âm thanh báo thức.
