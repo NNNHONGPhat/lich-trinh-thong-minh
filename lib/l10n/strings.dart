@@ -503,6 +503,13 @@ class S {
   String get locationDenied => _t('Chưa được cấp quyền vị trí. Bật lại trong Cài đặt của điện thoại.',
       'Location permission denied. Enable it in your phone settings.');
   String get nearYou => _t('Gần bạn', 'Near you');
+  String get homeHeadline => _t('Hôm nay bạn muốn đi đâu?', 'Where to today?');
+  String get partMorning => _t('Buổi sáng', 'Morning');
+  String get partAfternoon => _t('Buổi chiều', 'Afternoon');
+  String get partEvening => _t('Buổi tối', 'Evening');
+  String get partAnytime => _t('Bất kỳ lúc nào', 'Any time');
+  String get yourArea => _t('Khu vực của bạn', 'Your area');
+  String get exploringCity => _t('Đang xem', 'Exploring');
   String distanceKm(String km) => _t('Cách $km km', '$km km away');
   String updateTitle(String v) => _t('Có bản mới $v', 'Version $v is available');
   String get updateBody => _t('Tải bản mới và cài đè lên bản cũ. Dữ liệu của bạn vẫn giữ nguyên.',

@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Hệ màu "sổ tay du lịch": cam hoàng hôn, xanh mực, nền cát, điểm xanh ngọc.
+/// Phong cách C "ấm áp – du lịch": nền kem, cam san hô, chữ nâu ấm, điểm xanh ngọc.
 abstract final class AppColors {
-  static const coral = Color(0xFFE8603C);
-  static const ink = Color(0xFF1F2A44);
-  static const sand = Color(0xFFFBF6EE);
-  static const jade = Color(0xFF2A8C7F);
+  static const coral = Color(0xFFF2643A);
+  static const coralDeep = Color(0xFFB83E17);
+  static const ink = Color(0xFF2A1A12);
+  static const sand = Color(0xFFFFF8F1);
+  static const jade = Color(0xFF0F766E);
   static const amber = Color(0xFFF4A259);
+  static const muted = Color(0xFF7A6558);
+  static const line = Color(0xFFF1E2D6);
 }
 
 const _font = 'BeVietnamPro';
@@ -16,50 +19,50 @@ ThemeData buildTheme(Brightness brightness) {
   final base = ColorScheme.fromSeed(seedColor: AppColors.coral, brightness: brightness);
   final scheme = dark
       ? base.copyWith(
-          primary: const Color(0xFFFF8A65),
+          primary: const Color(0xFFFF8A5C),
           onPrimary: const Color(0xFF3A0E00),
           primaryContainer: const Color(0xFF6B2A15),
           onPrimaryContainer: const Color(0xFFFFDCCF),
-          secondary: const Color(0xFFB8C4E0),
-          onSecondary: const Color(0xFF1F2A44),
-          secondaryContainer: const Color(0xFF2E3A58),
-          onSecondaryContainer: const Color(0xFFDCE3F2),
+          secondary: const Color(0xFF5FC7B8),
+          onSecondary: const Color(0xFF00201C),
+          secondaryContainer: const Color(0xFF14453F),
+          onSecondaryContainer: const Color(0xFFCDEFE9),
           tertiary: const Color(0xFF6FD3C3),
           tertiaryContainer: const Color(0xFF14453F),
           onTertiaryContainer: const Color(0xFFCDEFE9),
-          surface: const Color(0xFF151A24),
-          onSurface: const Color(0xFFEEF0F5),
-          onSurfaceVariant: const Color(0xFFA9AFBD),
-          surfaceContainerLowest: const Color(0xFF10141C),
-          surfaceContainerLow: const Color(0xFF1B2130),
-          surfaceContainer: const Color(0xFF202737),
-          surfaceContainerHigh: const Color(0xFF262E40),
-          surfaceContainerHighest: const Color(0xFF2E3749),
-          outline: const Color(0xFF4A5163),
-          outlineVariant: const Color(0xFF333A4A),
+          surface: const Color(0xFF17110E),
+          onSurface: const Color(0xFFF5EDE6),
+          onSurfaceVariant: const Color(0xFFC2B0A4),
+          surfaceContainerLowest: const Color(0xFF120D0A),
+          surfaceContainerLow: const Color(0xFF211814),
+          surfaceContainer: const Color(0xFF281E19),
+          surfaceContainerHigh: const Color(0xFF30241E),
+          surfaceContainerHighest: const Color(0xFF3A2C25),
+          outline: const Color(0xFF6B574B),
+          outlineVariant: const Color(0xFF3F3029),
         )
       : base.copyWith(
-          primary: AppColors.coral,
+          primary: const Color(0xFFD14A22), // cam san hô đậm: chữ trắng đủ tương phản
           onPrimary: Colors.white,
           primaryContainer: const Color(0xFFFFDCCF),
           onPrimaryContainer: const Color(0xFF5A1A08),
-          secondary: AppColors.ink,
+          secondary: AppColors.jade,
           onSecondary: Colors.white,
-          secondaryContainer: const Color(0xFFDCE3F2),
-          onSecondaryContainer: AppColors.ink,
+          secondaryContainer: const Color(0xFFE3F2EF),
+          onSecondaryContainer: const Color(0xFF0D3B35),
           tertiary: AppColors.jade,
           tertiaryContainer: const Color(0xFFCDEFE9),
           onTertiaryContainer: const Color(0xFF0D3B35),
           surface: AppColors.sand,
           onSurface: AppColors.ink,
-          onSurfaceVariant: const Color(0xFF5E6474),
+          onSurfaceVariant: AppColors.muted,
           surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: const Color(0xFFF7F0E6),
-          surfaceContainer: const Color(0xFFF3EADD),
-          surfaceContainerHigh: const Color(0xFFEFE4D5),
-          surfaceContainerHighest: const Color(0xFFE9DCCB),
-          outline: const Color(0xFFCBBBA8),
-          outlineVariant: const Color(0xFFE6DACA),
+          surfaceContainerLow: const Color(0xFFFCF1E7),
+          surfaceContainer: const Color(0xFFF9EBDF),
+          surfaceContainerHigh: const Color(0xFFF5E4D6),
+          surfaceContainerHighest: const Color(0xFFEFDACA),
+          outline: const Color(0xFFD9C3B3),
+          outlineVariant: AppColors.line,
         );
 
   final textTheme = ThemeData(brightness: brightness).textTheme.apply(
@@ -141,8 +144,8 @@ ThemeData buildTheme(Brightness brightness) {
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: scheme.secondary,
-      foregroundColor: scheme.onSecondary,
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       extendedTextStyle: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w700),
@@ -167,8 +170,8 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        selectedBackgroundColor: scheme.secondary,
-        selectedForegroundColor: scheme.onSecondary,
+        selectedBackgroundColor: scheme.primary,
+        selectedForegroundColor: scheme.onPrimary,
         textStyle: const TextStyle(fontFamily: _font, fontWeight: FontWeight.w600),
       ),
     ),

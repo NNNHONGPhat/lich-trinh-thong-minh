@@ -80,11 +80,18 @@ class HabitsDashboard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(s.nothingToday, style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
               ),
-            for (final h in today)
+            // Chia theo buổi: sáng / chiều / tối / không đặt giờ.
+            for (final (label, group) in _byPartOfDay(s, today)) ...[
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: HabitCard(habit: h, now: now),
+                padding: const EdgeInsets.only(top: 6, bottom: 8),
+                child: Text(label, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               ),
+              for (final h in group)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: HabitCard(habit: h, now: now),
+                ),
+            ],
             if (others.isNotEmpty) ...[
               const SizedBox(height: 18),
               Text(s.otherHabits, style: text.titleMedium?.copyWith(color: scheme.onSurfaceVariant)),
@@ -110,6 +117,8 @@ class HabitsDashboard extends StatelessWidget {
 }
 
 /// Cấp độ, thanh XP, chuỗi dài nhất hiện tại và số lượt Đóng băng.
+/// Thẻ chuỗi ngày kiểu C: nền cam san hô, số ngày liên tiếp thật lớn, cấp độ + XP,
+/// 7 vạch cho 7 ngày trong tuần (sáng = hôm đó có check-in) và số lượt Đóng băng.
 class _PlayerCard extends StatelessWidget {
   const _PlayerCard();
 
@@ -125,149 +134,92 @@ class _PlayerCard extends StatelessWidget {
       final v = HabitEngine.visibleStreak(h, now, stats);
       return v > m ? v : m;
     });
+    final monday = dateOnly(now).subtract(Duration(days: now.weekday - 1));
+    final week = [
+      for (var i = 0; i < 7; i++)
+        state.habits.any((h) => h.checkedInOn(monday.add(Duration(days: i)))),
+    ];
     const onCard = Colors.white;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF2A2F4F), Color(0xFF3B2A4D)],
-          ),
-        ),
-        child: Stack(
-          children: [
-            // Hai vòng sáng mờ trang trí, không dùng ảnh minh hoạ.
-            Positioned(
-              right: -40,
-              top: -50,
-              child: _Glow(size: 170, color: scheme.primary.withValues(alpha: 0.28)),
-            ),
-            const Positioned(
-              right: 40,
-              bottom: -60,
-              child: _Glow(size: 120, color: Color(0x33F4A259)),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(colors: [scheme.primary, const Color(0xFFF4A259)]),
-                        ),
-                        child: Text(
-                          '${stats.level}',
-                          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(s.level(stats.level),
-                                style: text.titleMedium?.copyWith(color: onCard, fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 6),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: stats.levelProgress,
-                                minHeight: 8,
-                                backgroundColor: onCard.withValues(alpha: 0.15),
-                                color: scheme.primary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(s.xpProgress(stats.xpIntoLevel, stats.xpForNextLevel),
-                                style: text.bodySmall?.copyWith(color: onCard.withValues(alpha: 0.7))),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      _Stat(icon: '🔥', value: s.streakDays(topStreak), label: s.bestStreakLabel),
-                      const SizedBox(width: 10),
-                      _Stat(
-                        icon: '❄️',
-                        value: s.freezeCount(stats.freezes),
-                        label: s.freezeLabel,
-                        onTap: () => showDialog<void>(
-                          context: context,
-                          builder: (c) => AlertDialog(
-                            title: Text('❄️ ${s.freezeLabel}'),
-                            content: Text(s.freezeHelp),
-                            actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(24)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('$topStreak',
+                  style: const TextStyle(color: onCard, fontSize: 44, fontWeight: FontWeight.w800, height: 1)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(s.bestStreakLabel,
+                      style: text.titleSmall?.copyWith(color: onCard, fontWeight: FontWeight.w700)),
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.icon, required this.value, required this.label, this.onTap});
-
-  final String icon;
-  final String value;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Expanded(
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                Text(icon, style: const TextStyle(fontSize: 22)),
-                const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: onCard, borderRadius: BorderRadius.circular(20)),
+                child: Text(s.level(stats.level),
+                    style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w800, fontSize: 13)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (var i = 0; i < 7; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(value,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-                      Text(label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall?.copyWith(color: Colors.white70)),
-                    ],
+                  child: Container(
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: week[i] ? onCard : onCard.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                   ),
                 ),
               ],
-            ),
+            ],
           ),
-        ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  s.xpProgress(stats.xpIntoLevel, stats.xpForNextLevel),
+                  style: text.bodySmall?.copyWith(color: onCard, fontWeight: FontWeight.w600),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    title: Text(s.freezeLabel),
+                    content: Text(s.freezeHelp),
+                    actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.ac_unit_rounded, color: onCard, size: 16),
+                      const SizedBox(width: 4),
+                      Text(s.freezeCount(stats.freezes),
+                          style: text.bodySmall?.copyWith(color: onCard, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -483,22 +435,6 @@ class _EmptyHabits extends StatelessWidget {
   }
 }
 
-class _Glow extends StatelessWidget {
-  const _Glow({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
-        ),
-      );
-}
 
 /// Đầu thẻ "chưa có thói quen": các biểu tượng thói quen tiêu biểu thay cho ảnh phong cảnh.
 class _HabitIconsBanner extends StatelessWidget {
@@ -533,4 +469,19 @@ class _HabitIconsBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Nhóm thói quen theo buổi (theo giờ nhắc), bỏ nhóm trống, giữ thứ tự giờ.
+List<(String, List<Habit>)> _byPartOfDay(S s, List<Habit> habits) {
+  final sorted = [...habits]..sort((a, b) => (a.reminderMinute ?? 9999).compareTo(b.reminderMinute ?? 9999));
+  final groups = <(String, List<Habit>)>[
+    (s.partMorning, [for (final h in sorted) if (h.reminderMinute != null && h.reminderMinute! < 12 * 60) h]),
+    (s.partAfternoon, [
+      for (final h in sorted)
+        if (h.reminderMinute != null && h.reminderMinute! >= 12 * 60 && h.reminderMinute! < 18 * 60) h,
+    ]),
+    (s.partEvening, [for (final h in sorted) if (h.reminderMinute != null && h.reminderMinute! >= 18 * 60) h]),
+    (s.partAnytime, [for (final h in sorted) if (h.reminderMinute == null) h]),
+  ];
+  return [for (final g in groups) if (g.$2.isNotEmpty) g];
 }

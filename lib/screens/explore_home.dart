@@ -10,7 +10,6 @@ import '../ui/travel_widgets.dart';
 import 'create_trip_screen.dart';
 import 'destinations_screen.dart';
 import 'place_list_screen.dart';
-import 'splash_screen.dart';
 
 /// Trang chủ kiểu app du lịch: đầu trang màu hoàng hôn + lưới dịch vụ,
 /// ô tìm kiếm, banner điểm đến lớn, các dải gợi ý có ảnh và phần giới thiệu.
@@ -25,7 +24,7 @@ class ExploreHome extends StatefulWidget {
 }
 
 class _ExploreHomeState extends State<ExploreHome> {
-  final _hero = PageController(viewportFraction: 0.9);
+
   int _heroPage = 0;
 
   @override
@@ -38,13 +37,11 @@ class _ExploreHomeState extends State<ExploreHome> {
   void _onLocation() {
     if (!mounted) return;
     setState(() => _heroPage = 0);
-    if (_hero.hasClients) _hero.jumpToPage(0);
   }
 
   @override
   void dispose() {
     LocationService.current.removeListener(_onLocation);
-    _hero.dispose();
     super.dispose();
   }
 
@@ -130,193 +127,77 @@ class _ExploreHomeState extends State<ExploreHome> {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // ---------- Đầu trang + lưới dịch vụ ----------
+          // ---------- Đầu trang: ảnh thật của điểm đến + ô tìm kiếm ----------
           SliverToBoxAdapter(
-            child: Stack(
-              children: [
-                Container(
-                  height: 300,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFFE8603C), Color(0xFFF08A4B), Color(0xFFF4A259)],
-                    ),
-                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        right: -40,
-                        top: -30,
-                        child: CircleAvatar(radius: 90, backgroundColor: Colors.white.withValues(alpha: 0.08)),
-                      ),
-                      Positioned(
-                        left: -30,
-                        bottom: 20,
-                        child: CircleAvatar(radius: 60, backgroundColor: Colors.white.withValues(alpha: 0.06)),
-                      ),
-                    ],
-                  ),
-                ),
-                SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            const AppLogo(size: 36),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                s.appName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: s.navSaved,
-                              onPressed: () => widget.onOpenTab(3),
-                              icon: const Icon(Icons.favorite_border_rounded, color: Colors.white),
-                            ),
-                            IconButton(
-                              tooltip: s.navAccount,
-                              onPressed: () => widget.onOpenTab(4),
-                              icon: const Icon(Icons.account_circle_outlined, color: Colors.white),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            _Pill(
-                              icon: Icons.workspace_premium_rounded,
-                              label: s.levelPill(state.stats.level, state.stats.xp),
-                              onTap: () => widget.onOpenTab(1),
-                            ),
-                            _Pill(
-                              icon: Icons.favorite_rounded,
-                              label: '${state.favorites.length} ${s.navSaved.toLowerCase()}',
-                              onTap: () => widget.onOpenTab(3),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Material(
-                          elevation: 6,
-                          shadowColor: Colors.black26,
-                          color: scheme.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(22),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
-                            child: LayoutBuilder(
-                              builder: (context, c) {
-                                final w = c.maxWidth / 5;
-                                return Wrap(
-                                  children: [
-                                    for (final (icon, label, color, onTap) in services)
-                                      SizedBox(width: w, child: _Service(icon: icon, label: label, color: color, onTap: onTap)),
-                                  ],
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ---------- Ô tìm kiếm ----------
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: Material(
-                color: scheme.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(28),
-                elevation: 2,
-                shadowColor: Colors.black12,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(28),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => PlaceListScreen(title: s.searchTrip, autofocus: true)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                    child: Row(
-                      children: [
-                        Icon(Icons.search_rounded, color: scheme.onSurfaceVariant),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(s.searchPlacesHint,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: scheme.onSurfaceVariant)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            child: _PhotoHeader(
+              city: foodCity,
+              located: here != null,
+              level: state.stats.level,
+              onLevel: () => widget.onOpenTab(1),
+              onSearch: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => PlaceListScreen(title: s.searchTrip, autofocus: true)),
               ),
             ),
           ),
 
-          // ---------- Banner điểm đến kiểu website ----------
-          SliverToBoxAdapter(child: SectionHeader(s.featuredDestinations)),
+          // ---------- Danh mục dạng chip ----------
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 230,
-              child: PageView.builder(
-                controller: _hero,
+              height: 64,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                itemCount: services.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, i) {
+                  final (icon, label, color, onTap) = services[i];
+                  return _CategoryChip(icon: icon, label: label, color: color, onTap: onTap, highlighted: i == 0);
+                },
+              ),
+            ),
+          ),
+
+          // ---------- Điểm đến dạng vòng tròn ----------
+          SliverToBoxAdapter(child: SectionHeader(s.featuredDestinations, onSeeAll: () => _regions(null))),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 104,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 itemCount: featured.length,
-                onPageChanged: (i) => setState(() => _heroPage = i),
-                itemBuilder: (context, i) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: _CityHero(
-                    city: featured[i],
-                    count: state.placesByCity[featured[i]]?.length ?? 0,
-                    onExplore: () => _list(s.exploreCity(featured[i]), (p) => p.city == featured[i]),
-                  ),
+                separatorBuilder: (_, _) => const SizedBox(width: 14),
+                itemBuilder: (context, i) => _CityCircle(
+                  city: featured[i],
+                  selected: featured[i] == foodCity,
+                  onTap: () => featured[i] == foodCity
+                      ? _list(s.exploreCity(featured[i]), (p) => p.city == featured[i])
+                      : setState(() => _heroPage = i),
                 ),
               ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < featured.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == _heroPage ? 20 : 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: i == _heroPage ? scheme.primary : scheme.outline,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                ],
+
+          // ---------- Ăn gì ở thành phố đang chọn: lưới 2 cột ----------
+          if (foodCity != null && food.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: SectionHeader(
+                s.whatToEat(foodCity),
+                onSeeAll: () => _list(s.whatToEat(foodCity), (p) => p.city == foodCity && p.isFood),
               ),
             ),
-          ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: SliverGrid.count(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.82,
+                children: [for (final p in food.take(4)) _GridPlace(place: p)],
+              ),
+            ),
+          ],
 
           if (nearby.isNotEmpty) ...[
             SliverToBoxAdapter(child: SectionHeader(s.nearYou)),
@@ -337,15 +218,6 @@ class _ExploreHomeState extends State<ExploreHome> {
             child: SectionHeader(s.topSights, onSeeAll: () => _list(s.topSights, (p) => !p.isFood && p.category != 'cafe')),
           ),
           SliverToBoxAdapter(child: _TicketRow(places: sights.take(8).toList())),
-          if (foodCity != null && food.isNotEmpty) ...[
-            SliverToBoxAdapter(
-              child: SectionHeader(
-                s.whatToEat(foodCity),
-                onSeeAll: () => _list(s.whatToEat(foodCity), (p) => p.city == foodCity && p.isFood),
-              ),
-            ),
-            SliverToBoxAdapter(child: _TicketRow(places: food)),
-          ],
           if (foodCity != null && cafes.isNotEmpty) ...[
             SliverToBoxAdapter(
               child: SectionHeader(
@@ -383,164 +255,6 @@ class _ExploreHomeState extends State<ExploreHome> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 16, color: Colors.white),
-                const SizedBox(width: 6),
-                Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
-class _Service extends StatelessWidget {
-  const _Service({required this.icon, required this.label, required this.color, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-          child: Column(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [color.withValues(alpha: 0.85), color],
-                  ),
-                  boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 3))],
-                ),
-                child: Icon(icon, color: Colors.white, size: 24),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2),
-              ),
-            ],
-          ),
-        ),
-      );
-}
-
-/// Banner điểm đến: ảnh lớn, tên thành phố chữ to như trang quảng bá du lịch.
-class _CityHero extends StatelessWidget {
-  const _CityHero({required this.city, required this.count, required this.onExplore});
-
-  final String city;
-  final int count;
-  final VoidCallback onExplore;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(26),
-      child: Material(
-        child: InkWell(
-          onTap: onExplore,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              PlacePhoto(id: cityPhotoId(city, AppScope.of(context))),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x33000000), Color(0x11000000), Color(0xB3000000)],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 12,
-                right: 12,
-                top: 34,
-                child: Text(
-                  city.toUpperCase(),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 46,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 6,
-                    shadows: [Shadow(blurRadius: 18, color: Colors.black54)],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 18,
-                right: 18,
-                bottom: 16,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(s.cityTagline(city).isNotEmpty ? s.cityTagline(city) : s.region(AppScope.of(context).regionByCity[city] ?? 'central'),
-                              maxLines: 2,
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
-                          Text(s.placesCount(count), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 40),
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF1F2A44),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      ),
-                      onPressed: onExplore,
-                      child: Text(s.exploreNow, style: const TextStyle(fontSize: 13)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -691,6 +405,273 @@ class _WhyUs extends StatelessWidget {
                       stat(s.statCities(cities)),
                       stat(s.statPhotos(placePhotoCount)),
                     ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Đầu trang kiểu C: ảnh thật của thành phố đang chọn, phủ tối, câu hỏi lớn và ô tìm kiếm trắng.
+class _PhotoHeader extends StatelessWidget {
+  const _PhotoHeader({
+    required this.city,
+    required this.located,
+    required this.level,
+    required this.onLevel,
+    required this.onSearch,
+  });
+
+  final String? city;
+  final bool located;
+  final int level;
+  final VoidCallback onLevel;
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final top = MediaQuery.paddingOf(context).top;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      child: SizedBox(
+        height: 272 + top,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (city != null) PlacePhoto(id: cityPhotoId(city!, AppScope.of(context)), category: 'nature'),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x8C1A0F0A), Color(0x331A0F0A), Color(0xB31A0F0A)],
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, top + 14, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(located ? s.yourArea : s.exploringCity,
+                                style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
+                            Row(
+                              children: [
+                                const Icon(Icons.place_rounded, color: Colors.white, size: 18),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    city ?? s.appName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: onLevel,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: Text(s.level(level),
+                                style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w800, fontSize: 13)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    s.homeHeadline,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      height: 1.2,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: onSearch,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.search_rounded, color: Color(0xFF7A6558)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                s.searchPlacesHint,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Color(0xFF7A6558), fontSize: 15),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Chip danh mục: biểu tượng màu + nhãn. Chip đầu ("Lên lịch trình") tô màu cam.
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.highlighted = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = highlighted ? scheme.onPrimary : scheme.onSurface;
+    return Material(
+      color: highlighted ? scheme.primary : scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: highlighted ? BorderSide.none : BorderSide(color: scheme.outlineVariant),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: highlighted ? fg : color),
+              const SizedBox(width: 6),
+              Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Điểm đến dạng ảnh tròn; thành phố đang chọn có viền cam. Bấm lần nữa để xem hết địa điểm.
+class _CityCircle extends StatelessWidget {
+  const _CityCircle({required this.city, required this.selected, required this.onTap});
+
+  final String city;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: SizedBox(
+        width: 72,
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 68,
+              height: 68,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: selected ? scheme.primary : Colors.transparent, width: 3),
+              ),
+              child: ClipOval(child: PlacePhoto(id: cityPhotoId(city, AppScope.of(context)), category: 'nature')),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              city,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Ô quán ăn trong lưới 2 cột: ảnh / ô minh hoạ phía trên, tên và thông tin ngắn phía dưới.
+class _GridPlace extends StatelessWidget {
+  const _GridPlace({required this.place});
+
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final p = place;
+    final info = [
+      if (p.cuisine != null) s.cuisine(p.cuisine!.split(';').first),
+      if (p.rating != null) '★ ${p.rating!.toStringAsFixed(1)}',
+    ].join(' · ');
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => openPlace(context, p),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: PlacePhoto(id: p.id, category: p.category)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const SizedBox(height: 2),
+                  Text(
+                    info.isEmpty ? p.city : info,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                   ),
                 ],
               ),
