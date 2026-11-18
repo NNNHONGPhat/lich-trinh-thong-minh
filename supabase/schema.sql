@@ -153,3 +153,8 @@ drop policy if exists "own checkins" on public.habit_checkins;
 create policy "own checkins" on public.habit_checkins
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 alter table public.profiles add column if not exists favorites jsonb;
+
+-- Dự án Supabase mới không tự cấp quyền cho Data API: cấp cho người đã đăng nhập
+-- (RLS ở trên vẫn đảm bảo mỗi người chỉ thấy dữ liệu của mình).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
