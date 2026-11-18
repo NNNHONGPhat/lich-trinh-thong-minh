@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../services/location.dart';
 import '../services/reminders.dart';
+import '../services/update_checker.dart';
 import '../settings.dart';
+import '../ui/update_dialog.dart';
 import 'explore_home.dart';
 import 'habits_dashboard.dart';
 import 'reminder_banner.dart';
@@ -29,7 +31,16 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _askPermissionsOnce());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _askPermissionsOnce();
+      await _checkUpdate();
+    });
+  }
+
+  /// Mỗi lần mở app: có bản mới trên trang tải thì báo.
+  Future<void> _checkUpdate() async {
+    final u = await UpdateChecker.check();
+    if (u != null && mounted) await showUpdateDialog(context, u);
   }
 
   /// Lần đầu vào app: giải thích rồi xin quyền thông báo, báo thức và vị trí như các app khác.

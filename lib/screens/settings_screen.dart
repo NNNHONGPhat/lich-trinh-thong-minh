@@ -4,11 +4,14 @@ import '../app_state.dart';
 import '../l10n/strings.dart';
 import '../services/location.dart';
 import '../services/reminders.dart';
+import '../services/update_checker.dart';
 import '../settings.dart';
+import '../ui/update_dialog.dart';
 import 'photo_credits_screen.dart';
 import 'routine_screen.dart';
 
-const appVersion = '1.0.0';
+/// Phiên bản đang cài (đọc từ hệ thống lúc mở app; web / test dùng số trong pubspec).
+String get appVersion => UpdateChecker.installed.isEmpty ? '1.3.0' : UpdateChecker.installed;
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -221,6 +224,21 @@ class SettingsScreen extends StatelessWidget {
                   title: s.replayIntro,
                   onTap: () => settings.setIntroSeen(false),
                 ),
+                if (UpdateChecker.supported)
+                  _NavTile(
+                    icon: Icons.system_update_rounded,
+                    title: s.checkUpdates,
+                    onTap: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final u = await UpdateChecker.check();
+                      if (!context.mounted) return;
+                      if (u != null) {
+                        await showUpdateDialog(context, u);
+                      } else {
+                        messenger.showSnackBar(SnackBar(content: Text(s.upToDate)));
+                      }
+                    },
+                  ),
                 _NavTile(
                   icon: Icons.info_outline_rounded,
                   title: s.about,

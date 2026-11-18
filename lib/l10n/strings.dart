@@ -498,6 +498,14 @@ class S {
       'Location permission denied. Enable it in your phone settings.');
   String get nearYou => _t('Gần bạn', 'Near you');
   String distanceKm(String km) => _t('Cách $km km', '$km km away');
+  String updateTitle(String v) => _t('Có bản mới $v', 'Version $v is available');
+  String get updateBody => _t('Tải bản mới và cài đè lên bản cũ. Dữ liệu của bạn vẫn giữ nguyên.',
+      'Download the new version and install it over this one. Your data is kept.');
+  String get updateNow => _t('Cập nhật', 'Update');
+  String get updateLater => _t('Để sau', 'Later');
+  String versionLabel(String v) => _t('Phiên bản $v', 'Version $v');
+  String get checkUpdates => _t('Kiểm tra bản mới', 'Check for updates');
+  String get upToDate => _t('Bạn đang dùng bản mới nhất.', 'You are on the latest version.');
 
   // ---------- Chi phí tuỳ chọn ----------
   String get trackBudgetTitle =>

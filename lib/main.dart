@@ -9,6 +9,7 @@ import 'services/local_repository.dart';
 import 'services/reminders.dart';
 import 'services/repository.dart';
 import 'services/supabase_repository.dart';
+import 'services/update_checker.dart';
 import 'settings.dart';
 import 'ui/theme.dart';
 
@@ -31,6 +32,7 @@ Future<void> main() async {
 
   final settings = AppSettings();
   await settings.load();
+  if (UpdateChecker.supported) await UpdateChecker.currentVersion();
 
   final state = AppState(repo);
   final reminders = ReminderService(state: state, settings: settings);
