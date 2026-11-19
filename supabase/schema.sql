@@ -161,3 +161,20 @@ grant select, insert, update, delete on all tables in schema public to authentic
 
 -- Tổng ngân sách cả chuyến (VND) người dùng nhập; app chia đều theo số ngày.
 alter table public.plans add column if not exists budget bigint;
+
+-- Giá người dùng báo cho quán ăn / cà phê (VND mỗi người). Mỗi người một giá cho mỗi quán.
+create table if not exists public.price_reports (
+  place_id text not null,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  price int not null check (price between 1000 and 10000000),
+  created_at timestamptz not null default now(),
+  primary key (place_id, user_id)
+);
+create index if not exists price_reports_place_idx on public.price_reports (place_id, created_at desc);
+alter table public.price_reports enable row level security;
+drop policy if exists "read prices" on public.price_reports;
+create policy "read prices" on public.price_reports for select to authenticated using (true);
+drop policy if exists "own price" on public.price_reports;
+create policy "own price" on public.price_reports
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.price_reports to authenticated;

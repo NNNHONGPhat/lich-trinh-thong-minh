@@ -57,6 +57,12 @@ abstract class Repository {
   /// Địa điểm người dùng bấm ♥ (lưu lại).
   Future<Set<String>> loadFavorites();
   Future<void> saveFavorites(Set<String> ids);
+
+  /// Giá người dùng báo cho một quán (VND / người), mới nhất trước.
+  Future<List<int>> loadPriceReports(String placeId);
+
+  /// Báo giá thực tế đã trả (mỗi người một giá cho mỗi quán; báo lại thì thay giá cũ).
+  Future<void> reportPrice(String placeId, int pricePerPerson);
   Future<List<String>> cities();
   Future<List<Place>> placesInCity(String city);
   Future<List<Plan>> loadPlans();

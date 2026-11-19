@@ -153,6 +153,19 @@ class LocalRepository extends Repository {
       ((await _prefs).getStringList(_key('favorites')) ?? const []).toSet();
 
   @override
+  Future<List<int>> loadPriceReports(String placeId) async {
+    final j = await _readObj('price_reports');
+    final v = j?[placeId];
+    return v is int ? [v] : const [];
+  }
+
+  @override
+  Future<void> reportPrice(String placeId, int pricePerPerson) async {
+    final j = {...?await _readObj('price_reports'), placeId: pricePerPerson};
+    await _writeObj('price_reports', j);
+  }
+
+  @override
   Future<void> saveFavorites(Set<String> ids) async =>
       (await _prefs).setStringList(_key('favorites'), ids.toList());
 

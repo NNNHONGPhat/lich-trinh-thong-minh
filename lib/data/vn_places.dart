@@ -144,7 +144,9 @@ Future<List<PhotoCredit>> _loadOsm(AssetBundle bundle, List<Place> places) async
     final cuisine = p['cuisine'] as String?;
     var category = p['category'] as String;
     // OSM đôi khi gắn amenity=cafe cho quán nướng / hải sản: đưa về mục ăn uống.
-    if (category == 'cafe' && isMealCuisine(cuisine)) category = 'food';
+    if (category == 'cafe' && (isMealCuisine(cuisine) || looksLikeMealPlace(p['name'] as String))) category = 'food';
+    // Dịch vụ cưới, phòng trọ, quán net, địa chỉ bị ghi thành tên: không phải nơi ăn uống.
+    if ((category == 'food' || category == 'cafe') && isNotAFoodPlace(p['name'] as String)) continue;
     final hoursText = p['opening_hours'] as String?;
     final parsed = parseOsmHours(hoursText);
     final (open, close) = parsed ?? _osmDefaultHours(category);

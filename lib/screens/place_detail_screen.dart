@@ -1,5 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app_state.dart';
 import '../l10n/strings.dart';
 import '../data/photos.dart';
 import '../models/place.dart';
@@ -188,6 +190,10 @@ class PlaceDetailScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (p.isFood || p.category == 'cafe') ...[
+                    const SizedBox(height: 12),
+                    _PriceReports(place: p),
+                  ],
                   const SizedBox(height: 12),
                   Text(s.estimatedInfoNote, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 6),
@@ -227,6 +233,124 @@ class PlaceDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Giá do người dùng báo (đã ăn / uống ở đây) + nút "Báo giá đúng".
+/// Có báo giá thì hiện giá giữa (trung vị) của các lượt báo, sát thực tế hơn giá ước tính.
+class _PriceReports extends StatefulWidget {
+  const _PriceReports({required this.place});
+
+  final Place place;
+
+  @override
+  State<_PriceReports> createState() => _PriceReportsState();
+}
+
+class _PriceReportsState extends State<_PriceReports> {
+  List<int>? _reports;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await AppScope.read(context).repo.loadPriceReports(widget.place.id);
+      if (mounted) setState(() => _reports = r);
+    } catch (_) {
+      if (mounted) setState(() => _reports = const []);
+    }
+  }
+
+  int? get _median {
+    final r = [...?_reports]..sort();
+    if (r.isEmpty) return null;
+    return r[r.length ~/ 2];
+  }
+
+  Future<void> _report() async {
+    final s = S.of(context);
+    final controller = TextEditingController();
+    final value = await showDialog<int>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(s.reportPrice),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.reportPriceHint),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, const ThousandsFormatter()],
+              decoration: InputDecoration(suffixText: 'đ ${s.perPerson}'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(s.cancel)),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, int.tryParse(controller.text.replaceAll('.', ''))),
+            child: Text(s.save),
+          ),
+        ],
+      ),
+    );
+    if (value == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (value < 1000 || value > 10000000) {
+      messenger.showSnackBar(SnackBar(content: Text(s.reportPriceInvalid)));
+      return;
+    }
+    try {
+      await AppScope.read(context).repo.reportPrice(widget.place.id, value);
+      messenger.showSnackBar(SnackBar(content: Text(s.reportThanks)));
+      await _load();
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.errNetwork)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final median = _median;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        children: [
+          Icon(Icons.people_alt_outlined, color: scheme.onSecondaryContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  median == null ? s.noPriceReports : s.userReportedPrice(fmtMoney(median), _reports!.length),
+                  style: text.bodyMedium?.copyWith(color: scheme.onSecondaryContainer, fontWeight: FontWeight.w700),
+                ),
+                Text(s.reportPriceSub, style: text.bodySmall?.copyWith(color: scheme.onSecondaryContainer)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: _reports == null ? null : _report,
+            child: Text(s.reportPriceShort),
           ),
         ],
       ),

@@ -28,6 +28,18 @@ class S {
   String get rename => _t('Đổi tên', 'Rename');
   String get perPerson => _t('/người', 'per person');
   String get estimatedByType => _t('ước tính theo loại quán', 'estimated by type of place');
+  String get reportPrice => _t('Báo giá đúng', 'Report the real price');
+  String get reportPriceShort => _t('Báo giá', 'Report');
+  String get reportPriceHint => _t('Bạn đã trả khoảng bao nhiêu cho một người ở đây?',
+      'About how much did you pay per person here?');
+  String get reportPriceSub =>
+      _t('Đã ăn / uống ở đây? Báo giá để mọi người biết giá thật.', 'Been here? Share the price so others know.');
+  String get noPriceReports => _t('Chưa ai báo giá', 'No price reports yet');
+  String userReportedPrice(String money, int n) =>
+      _t('Người dùng báo: ~$money/người ($n lượt)', 'Users report: ~$money per person ($n reports)');
+  String get reportThanks => _t('Cảm ơn bạn đã báo giá!', 'Thanks for sharing the price!');
+  String get reportPriceInvalid =>
+      _t('Giá không hợp lệ (1.000 – 10.000.000 đ).', 'Invalid price (1,000 – 10,000,000 VND).');
   String get open => _t('Mở', 'Open');
   String get undo => _t('Hoàn tác', 'Undo');
   String deletedItem(String name) => _t('Đã xoá "$name"', 'Deleted "$name"');

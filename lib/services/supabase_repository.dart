@@ -129,6 +129,29 @@ class SupabaseRepository extends Repository {
   @override
   Future<void> saveFavorites(Set<String> ids) => _patchProfile({'favorites': ids.toList()});
 
+  /// Giá người dùng báo (bảng `price_reports`, mọi người đăng nhập đều đọc được).
+  /// Máy chủ chưa có bảng (chưa chạy schema.sql mới) thì coi như chưa có ai báo.
+  @override
+  Future<List<int>> loadPriceReports(String placeId) async {
+    try {
+      final rows = await client
+          .from('price_reports')
+          .select('price')
+          .eq('place_id', placeId)
+          .order('created_at', ascending: false)
+          .limit(50);
+      return [for (final r in rows) (r['price'] as num).toInt()];
+    } on PostgrestException {
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> reportPrice(String placeId, int pricePerPerson) => client.from('price_reports').upsert(
+        {'place_id': placeId, 'user_id': _uid, 'price': pricePerPerson},
+        onConflict: 'place_id,user_id',
+      );
+
   /// Dùng bảng `places` nếu có dữ liệu, nếu trống thì dùng dữ liệu mẫu.
   Future<List<Place>> _allPlaces() async {
     final rows = await client.from('places').select();
