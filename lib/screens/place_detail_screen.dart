@@ -161,7 +161,9 @@ class PlaceDetailScreen extends StatelessWidget {
                                   ? '${s.noInfoYet} · ${s.checkOnMapsShort}'
                                   : p.cost == 0
                                       ? s.free
-                                      : '~${fmtMoney(p.cost)} · ${s.estimated}'),
+                                      : p.priceEstimated
+                                          ? '${groupThousands(p.priceMin!)}–${fmtMoney(p.priceMax!)} ${s.perPerson} · ${s.estimatedByType}'
+                                          : '~${fmtMoney(p.cost)} · ${s.estimated}'),
                           info(Icons.schedule_rounded, s.openingHoursLabel,
                               p.openingHoursText != null
                                   ? '${p.openingHoursText} · ${s.fromOsmNote}'

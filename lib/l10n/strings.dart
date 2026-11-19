@@ -25,6 +25,14 @@ class S {
   String get save => _t('Lưu', 'Save');
   String get delete => _t('Xoá', 'Delete');
   String get edit => _t('Chỉnh sửa', 'Edit');
+  String get rename => _t('Đổi tên', 'Rename');
+  String get perPerson => _t('/người', 'per person');
+  String get estimatedByType => _t('ước tính theo loại quán', 'estimated by type of place');
+  String get open => _t('Mở', 'Open');
+  String get undo => _t('Hoàn tác', 'Undo');
+  String deletedItem(String name) => _t('Đã xoá "$name"', 'Deleted "$name"');
+  String deleteTripQ(String name) => _t('Xoá chuyến "$name"?', 'Delete trip "$name"?');
+  String get swipeHint => _t('Vuốt sang trái để xoá · nhấn giữ để sửa', 'Swipe left to delete · long-press to edit');
   String get retry => _t('Thử lại', 'Retry');
   String loadError(Object e) => _t('Không tải được dữ liệu:\n$e', 'Could not load data:\n$e');
 

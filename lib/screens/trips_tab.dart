@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../l10n/strings.dart';
+import '../models/plan.dart';
 import '../ui/place_photo.dart';
+import '../ui/swipe_actions.dart';
 import '../ui/travel_widgets.dart';
 import 'create_trip_screen.dart';
 
@@ -51,7 +53,27 @@ class TripsTab extends StatelessWidget {
                   ],
                 ),
               ),
-            for (final p in trips) Padding(padding: const EdgeInsets.only(bottom: 12), child: TripCard(plan: p)),
+            if (trips.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(s.swipeHint, style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+              ),
+            for (final p in trips)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SwipeActions(
+                  itemKey: ValueKey(p.id),
+                  name: p.title,
+                  confirmText: s.deleteTripQ(p.title),
+                  onDelete: () => AppScope.read(context).deletePlan(p.id),
+                  onUndo: () => AppScope.read(context).restorePlan(p),
+                  actions: [
+                    ItemAction(icon: Icons.open_in_new_rounded, label: s.open, onTap: () => openPlan(context, p)),
+                    ItemAction(icon: Icons.edit_outlined, label: s.rename, onTap: () => _rename(context, p)),
+                  ],
+                  child: TripCard(plan: p),
+                ),
+              ),
           ],
         ),
       ),
@@ -63,4 +85,27 @@ class TripsTab extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _rename(BuildContext context, Plan plan) async {
+  final s = S.of(context);
+  final controller = TextEditingController(text: plan.title);
+  final name = await showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(s.rename),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        onSubmitted: (v) => Navigator.pop(c, v),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(s.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(c, controller.text), child: Text(s.save)),
+      ],
+    ),
+  );
+  final t = name?.trim() ?? '';
+  if (t.isNotEmpty && t != plan.title && context.mounted) await AppScope.read(context).renamePlan(plan, t);
 }

@@ -11,7 +11,7 @@ import 'photo_credits_screen.dart';
 import 'routine_screen.dart';
 
 /// Phiên bản đang cài (đọc từ hệ thống lúc mở app; web / test dùng số trong pubspec).
-String get appVersion => UpdateChecker.installed.isEmpty ? '1.6.0' : UpdateChecker.installed;
+String get appVersion => UpdateChecker.installed.isEmpty ? '1.7.0' : UpdateChecker.installed;
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});

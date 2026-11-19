@@ -147,10 +147,10 @@ class Plan {
 
   int get totalCost => items.fold(0, (s, i) => s + i.cost);
 
-  Plan copyWith({List<PlanItem>? items, int? budget}) => Plan(
+  Plan copyWith({List<PlanItem>? items, int? budget, String? title}) => Plan(
         id: id,
         kind: kind,
-        title: title,
+        title: title ?? this.title,
         startDate: startDate,
         days: days,
         city: city,

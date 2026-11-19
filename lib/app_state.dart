@@ -224,6 +224,12 @@ class AppState extends ChangeNotifier {
     await repo.savePlan(plan);
   }
 
+  /// Đổi tên chuyến đi.
+  Future<void> renamePlan(Plan plan, String title) => _putPlan(plan.copyWith(title: title));
+
+  /// Khôi phục chuyến đi vừa xoá (nút "Hoàn tác").
+  Future<void> restorePlan(Plan plan) => _putPlan(plan);
+
   Future<void> deletePlan(String id) async {
     plans = plans.where((p) => p.id != id).toList();
     notifyListeners();

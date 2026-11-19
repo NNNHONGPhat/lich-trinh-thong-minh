@@ -33,12 +33,22 @@ void openPlace(BuildContext context, Place p) =>
 void openPlan(BuildContext context, Plan p) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => PlanDetailScreen(planId: p.id)));
 
-String priceText(S s, Place p) =>
-    !p.costKnown ? '' : p.cost == 0 ? s.free : s.fromPrice('~${fmtMoney(p.cost)}');
+String priceText(S s, Place p) => !p.costKnown
+    ? ''
+    : p.cost == 0
+        ? s.free
+        : p.priceEstimated
+            ? '${groupThousands(p.priceMin!)}–${fmtMoney(p.priceMax!)}'
+            : s.fromPrice('~${fmtMoney(p.cost)}');
 
 /// Giá gọn cho thẻ nhỏ: "~120K".
-String priceShort(S s, Place p) =>
-    !p.costKnown ? '' : p.cost == 0 ? s.free : s.fromPrice('${(p.cost / 1000).round()}K');
+String priceShort(S s, Place p) => !p.costKnown
+    ? ''
+    : p.cost == 0
+        ? s.free
+        : p.priceEstimated
+            ? '~${p.priceMin! ~/ 1000}–${p.priceMax! ~/ 1000}K'
+            : s.fromPrice('${(p.cost / 1000).round()}K');
 
 /// Nút ♥ lưu địa điểm, đặt nổi trên ảnh.
 class FavoriteButton extends StatelessWidget {

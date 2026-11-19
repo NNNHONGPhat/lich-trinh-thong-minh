@@ -6,6 +6,7 @@ import '../models/habit.dart';
 import '../services/habit_engine.dart';
 import '../ui/category_style.dart';
 import '../ui/check_in_feedback.dart';
+import '../ui/swipe_actions.dart';
 import '../utils/format.dart';
 import 'habit_editor_screen.dart';
 
@@ -89,7 +90,7 @@ class HabitsDashboard extends StatelessWidget {
               for (final h in group)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: HabitCard(habit: h, now: now),
+                  child: _swipe(context, h, HabitCard(habit: h, now: now)),
                 ),
             ],
             if (others.isNotEmpty) ...[
@@ -99,7 +100,7 @@ class HabitsDashboard extends StatelessWidget {
               for (final h in others)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: HabitCard(habit: h, now: now, compact: true),
+                  child: _swipe(context, h, HabitCard(habit: h, now: now, compact: true)),
                 ),
             ],
           ],
@@ -484,4 +485,20 @@ List<(String, List<Habit>)> _byPartOfDay(S s, List<Habit> habits) {
     (s.partAnytime, [for (final h in sorted) if (h.reminderMinute == null) h]),
   ];
   return [for (final g in groups) if (g.$2.isNotEmpty) g];
+}
+
+/// Thẻ thói quen: vuốt trái để xoá (có Hoàn tác), nhấn giữ để sửa.
+Widget _swipe(BuildContext context, Habit h, Widget card) {
+  final s = S.of(context);
+  return SwipeActions(
+    itemKey: ValueKey('habit-${h.id}'),
+    name: h.name,
+    confirmText: s.deleteHabitQ,
+    onDelete: () => AppScope.read(context).deleteHabit(h.id),
+    onUndo: () => AppScope.read(context).saveHabit(h),
+    actions: [
+      ItemAction(icon: Icons.edit_outlined, label: s.edit, onTap: () => HabitsDashboard.openEditor(context, h)),
+    ],
+    child: card,
+  );
 }

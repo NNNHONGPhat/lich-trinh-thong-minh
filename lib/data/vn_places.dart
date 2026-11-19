@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../models/place.dart';
 import 'photos.dart';
+import 'price_estimate.dart';
 import 'sample_places.dart';
 
 /// Một điểm đến chính (thành phố / vùng du lịch).
@@ -147,6 +148,7 @@ Future<List<PhotoCredit>> _loadOsm(AssetBundle bundle, List<Place> places) async
     final hoursText = p['opening_hours'] as String?;
     final parsed = parseOsmHours(hoursText);
     final (open, close) = parsed ?? _osmDefaultHours(category);
+    final price = estimatePrice(category: category, name: p['name'] as String, cuisine: cuisine, city: p['city'] as String);
     places.add(Place(
       id: id,
       name: p['name'] as String,
@@ -158,7 +160,11 @@ Future<List<PhotoCredit>> _loadOsm(AssetBundle bundle, List<Place> places) async
       openMinute: open,
       closeMinute: close,
       durationMinutes: category == 'park' ? 60 : 50,
-      costKnown: false,
+      // Giá ước tính theo loại quán / món / thành phố (ghi rõ "ước tính" khi hiển thị).
+      cost: price == null ? 0 : (price.min + price.max) ~/ 2,
+      costKnown: price != null,
+      priceMin: price?.min,
+      priceMax: price?.max,
       hoursKnown: parsed != null,
       cuisine: cuisine,
       openingHoursText: hoursText,

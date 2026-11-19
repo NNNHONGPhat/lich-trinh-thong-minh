@@ -82,7 +82,9 @@ void main() {
     final chain = RegExp(r'highlands|starbucks|kfc|lotteria|jollibee|phúc long|circle k|the coffee house', caseSensitive: false);
     for (final p in vn.places.where((p) => p.fromOsm)) {
       expect(p.source, startsWith('https://www.openstreetmap.org/'), reason: p.name);
-      expect(p.costKnown, isFalse, reason: p.name);
+      // Không có giá niêm yết: chỉ có khoảng giá ước tính theo loại quán, không bao giờ là 'đã xác minh'.
+      expect(p.isVerified, isFalse, reason: p.name);
+      if (p.costKnown) expect(p.priceEstimated, isTrue, reason: p.name);
       expect(p.rating, isNull, reason: p.name);
       expect(chain.hasMatch(p.name), isFalse, reason: p.name);
       expect(photoFor(p.id), isNull, reason: p.name);

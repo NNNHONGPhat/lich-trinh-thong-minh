@@ -23,7 +23,17 @@ class Place {
     this.website,
     this.source,
     this.verifiedAt,
+    this.priceMin,
+    this.priceMax,
   });
+
+  /// Khoảng giá ước tính mỗi người (VND) cho quán / chợ chưa có giá thật
+  /// (theo loại quán, món và thành phố). Khi có, [cost] là giá giữa khoảng.
+  final int? priceMin;
+  final int? priceMax;
+
+  /// Giá là ước tính theo loại quán (không phải giá niêm yết).
+  bool get priceEstimated => priceMin != null;
 
   final String id;
   final String name;
