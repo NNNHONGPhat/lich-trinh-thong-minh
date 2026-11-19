@@ -1,0 +1,5 @@
+{
+  // supabase/*.sql viết cho PostgreSQL (Supabase). Tiện ích SQL Server (mssql) đọc nhầm
+  // thành T-SQL và báo lỗi giả, nên tắt kiểm tra lỗi của nó trong project này.
+  "mssql.intelliSense.enableErrorChecking": false
+}
