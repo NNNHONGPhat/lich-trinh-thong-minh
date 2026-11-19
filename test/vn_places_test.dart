@@ -59,8 +59,9 @@ void main() {
     ).buildTrip(title: 't', city: 'Huế', startDate: DateTime(2026, 12, 1), days: 2, places: hue);
     final stops = plan.items.where((i) => i.kind == ItemKind.activity).toList();
     expect(stops.length, greaterThanOrEqualTo(4));
-    // Chưa có giá -> không bị hiển thị là "Miễn phí".
-    expect(stops.every((i) => !i.costKnown), isTrue);
+    // Không giá nào được coi là đã xác minh; địa danh Wikidata vẫn "chưa có giá" (không hiện "Miễn phí").
+    expect(stops.every((i) => !i.priceVerified), isTrue);
+    expect(stops.where((i) => i.refId?.startsWith('wd-') ?? false).every((i) => !i.costKnown), isTrue);
   });
 
   test('Quán ăn, cà phê, chợ, công viên (OpenStreetMap) có ở hầu hết điểm đến', () async {
