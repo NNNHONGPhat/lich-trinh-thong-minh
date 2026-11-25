@@ -62,6 +62,9 @@ class SwipeActions extends StatelessWidget {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
+        // Thông báo có nút "Hoàn tác" mặc định đứng yên mãi: cho tự ẩn sau 3 giây.
+        persist: false,
+        duration: const Duration(seconds: 3),
         content: Text(s.deletedItem(name)),
         action: onUndo == null ? null : SnackBarAction(label: s.undo, onPressed: () => onUndo!()),
       ));
