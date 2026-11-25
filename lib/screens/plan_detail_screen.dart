@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../l10n/strings.dart';
 import '../data/photos.dart';
+import '../models/place.dart';
 import '../models/plan.dart';
 import '../services/maps.dart';
 import '../ui/category_style.dart';
 import '../ui/place_photo.dart';
+import '../ui/time_wheel_picker.dart';
 import '../utils/format.dart';
+import 'create_trip_screen.dart';
 
 /// Xem lịch trình theo dòng thời gian và phản hồi từng mục để app học thói quen.
 class PlanDetailScreen extends StatelessWidget {
@@ -25,6 +28,15 @@ class PlanDetailScreen extends StatelessWidget {
     }
 
     final actions = [
+      if (plan.kind == PlanKind.travel)
+        IconButton(
+          tooltip: s.editTripTitle,
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => CreateTripScreen(editPlan: plan)),
+          ),
+        ),
       IconButton(
         tooltip: s.delete,
         icon: const Icon(Icons.delete_outline),
@@ -121,6 +133,8 @@ class _DayTimeline extends StatelessWidget {
             ),
           ),
         if (plan.kind == PlanKind.travel) ...[
+          _AdjustBar(plan: plan, day: day),
+          const SizedBox(height: 12),
           if (trackBudget) ...[
             _DayBudget(
               budget: plan.budgetPerDay!,
@@ -283,7 +297,7 @@ class _ItemTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (item.isLearnable) _StatusMenu(plan: plan, item: item, state: state),
+                        _StatusMenu(plan: plan, item: item, state: state),
                       ],
                     ),
                     if (item.note.isNotEmpty)
@@ -418,6 +432,16 @@ class _StatusMenu extends StatelessWidget {
               await state.setItemStatus(plan, item, ItemStatus.skipped);
             case 'reset':
               await state.setItemStatus(plan, item, ItemStatus.planned);
+            case 'time':
+              if (!context.mounted) return;
+              final t = await showTimeWheel(context, initialMinute: item.startMinute, title: s.changeTime);
+              if (t != null) await state.moveItem(plan, item, t);
+            case 'swap':
+              if (!context.mounted) return;
+              final p = await pickPlace(context, plan: plan, item: item);
+              if (p != null) await state.swapItem(plan, item, p);
+            case 'remove':
+              await state.removeItem(plan, item);
             case 'rate':
               if (!context.mounted) return;
               final r = await _askRating(context, s, item.rating ?? 4);
@@ -425,10 +449,16 @@ class _StatusMenu extends StatelessWidget {
           }
         },
         itemBuilder: (_) => [
-          PopupMenuItem(value: 'done', child: Text(s.markDone)),
-          PopupMenuItem(value: 'skip', child: Text(s.markSkip)),
-          PopupMenuItem(value: 'rate', child: Text(s.rate)),
-          if (item.status != ItemStatus.planned) PopupMenuItem(value: 'reset', child: Text(s.resetStatus)),
+          if (item.isLearnable) ...[
+            PopupMenuItem(value: 'done', child: Text(s.markDone)),
+            PopupMenuItem(value: 'skip', child: Text(s.markSkip)),
+            PopupMenuItem(value: 'rate', child: Text(s.rate)),
+            if (item.status != ItemStatus.planned) PopupMenuItem(value: 'reset', child: Text(s.resetStatus)),
+            const PopupMenuDivider(),
+          ],
+          PopupMenuItem(value: 'time', child: Text(s.changeTime)),
+          if (plan.kind == PlanKind.travel) PopupMenuItem(value: 'swap', child: Text(s.swapPlace)),
+          PopupMenuItem(value: 'remove', child: Text(s.removeFromPlan)),
         ],
       ),
     );
@@ -507,4 +537,166 @@ class _DayBudget extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Phút bắt đầu áp dụng điều chỉnh: nếu ngày này là hôm nay thì từ bây giờ, không thì cả ngày.
+int _fromMinute(Plan plan, int day) {
+  final date = dateOnly(plan.startDate).add(Duration(days: day));
+  final now = DateTime.now();
+  return date == dateOnly(now) ? now.hour * 60 + now.minute : 0;
+}
+
+/// Hàng nút "Điều chỉnh theo thực tế": trễ giờ (kẹt xe…), trời mưa, thêm điểm.
+class _AdjustBar extends StatelessWidget {
+  const _AdjustBar({required this.plan, required this.day});
+
+  final Plan plan;
+  final int day;
+
+  Future<void> _late(BuildContext context) async {
+    final s = S.of(context);
+    final state = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final minutes = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s.lateHowMuch, style: Theme.of(c).textTheme.titleMedium),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in const [15, 30, 45, 60, 90, 120])
+                    ActionChip(label: Text('+${s.minutesLabel(m)}'), onPressed: () => Navigator.pop(c, m)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (minutes == null) return;
+    final overflow = await state.shiftDay(plan, day, _fromMinute(plan, day), minutes);
+    messenger.showSnackBar(SnackBar(
+      content: Text(overflow > 0 ? '${s.shifted(minutes)} ${s.overflowWarn(overflow)}' : s.shifted(minutes)),
+    ));
+  }
+
+  Future<void> _rain(BuildContext context) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final n = await AppScope.read(context).rainSwap(plan, day, fromMinute: _fromMinute(plan, day), note: s.rainNote);
+    messenger.showSnackBar(SnackBar(content: Text(n > 0 ? s.rainSwapped(n) : s.rainNothing)));
+  }
+
+  Future<void> _add(BuildContext context) async {
+    final s = S.of(context);
+    final state = AppScope.read(context);
+    final items = plan.itemsForDay(day);
+    final suggested = items.isEmpty ? 9 * 60 : items.last.endMinute + 15;
+    final at = await showTimeWheel(context, initialMinute: suggested.clamp(0, 23 * 60), title: s.pickStopTime);
+    if (at == null || !context.mounted) return;
+    final place = await pickPlace(context, plan: plan, atMinute: at);
+    if (place != null) await state.addItem(plan, day, place, at);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(s.adjustTitle, style: text.titleSmall),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ActionChip(avatar: const Icon(Icons.traffic_rounded, size: 18), label: Text(s.runningLate), onPressed: () => _late(context)),
+            ActionChip(avatar: const Icon(Icons.umbrella_rounded, size: 18), label: Text(s.rainyDay), onPressed: () => _rain(context)),
+            ActionChip(avatar: const Icon(Icons.add_location_alt_outlined, size: 18), label: Text(s.addStop), onPressed: () => _add(context)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Chọn một địa điểm thay thế / thêm mới: gợi ý gần, đang mở cửa; có nút "Chỉ nơi trong nhà".
+Future<Place?> pickPlace(BuildContext context, {required Plan plan, PlanItem? item, int? atMinute}) {
+  final s = S.of(context);
+  final state = AppScope.read(context);
+  var indoor = false;
+  return showModalBottomSheet<Place>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) {
+        final options = state.alternativesFor(plan, item: item, atMinute: atMinute, indoorOnly: indoor);
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(c).height * 0.7,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(item == null ? s.addStop : s.swapPlace, style: Theme.of(c).textTheme.titleMedium),
+                      ),
+                      FilterChip(
+                        avatar: const Icon(Icons.umbrella_rounded, size: 18),
+                        label: Text(s.indoorOnly),
+                        selected: indoor,
+                        onSelected: (v) => setState(() => indoor = v),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: options.isEmpty
+                      ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(s.noAlternatives)))
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+                          itemCount: options.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 6),
+                          itemBuilder: (_, i) {
+                            final p = options[i];
+                            return ListTile(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              leading: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: SizedBox(width: 52, height: 52, child: PlacePhoto(id: p.id, category: p.category)),
+                              ),
+                              title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              subtitle: Text(
+                                '${s.category(p.category)} · ${fmtMinute(p.openMinute)}–${fmtMinute(p.closeMinute % (24 * 60))}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Icon(categoryIcon(p.category)),
+                              onTap: () => Navigator.pop(c, p),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }

@@ -199,6 +199,7 @@ class AppState extends ChangeNotifier {
     required int days,
     required TripPrefs prefs,
     S s = const S(),
+    Plan? replacing,
   }) async {
     tripPrefs = prefs.copyWith(days: days);
     await repo.saveTripPrefs(tripPrefs);
@@ -213,8 +214,23 @@ class AppState extends ChangeNotifier {
     )
         .buildTrip(title: title, city: city, startDate: startDate, days: days, places: places)
         .copyWith(budget: prefs.trackBudget ? prefs.totalBudget : null);
-    await _putPlan(plan);
-    return plan;
+    // Sửa chuyến cũ: giữ nguyên id và ngày tạo để thay đúng chuyến đó.
+    final result = replacing == null
+        ? plan
+        : Plan(
+            id: replacing.id,
+            kind: plan.kind,
+            title: plan.title,
+            startDate: plan.startDate,
+            items: plan.items,
+            createdAt: replacing.createdAt,
+            days: plan.days,
+            city: plan.city,
+            unscheduled: plan.unscheduled,
+            budget: plan.budget,
+          );
+    await _putPlan(result);
+    return result;
   }
 
   Future<void> _putPlan(Plan plan) async {
@@ -229,6 +245,139 @@ class AppState extends ChangeNotifier {
 
   /// Khôi phục chuyến đi vừa xoá (nút "Hoàn tác").
   Future<void> restorePlan(Plan plan) => _putPlan(plan);
+
+  // ---------- Điều chỉnh lịch theo thực tế (mưa, kẹt xe, đổi ý) ----------
+
+  /// Loại địa điểm ngoài trời: trời mưa thì nên đổi sang nơi trong nhà.
+  static const outdoorCategories = {'nature', 'relax', 'park', 'adventure'};
+  static const indoorCategories = {'culture', 'cafe', 'shopping', 'food', 'nightlife'};
+
+  Future<void> _replaceItems(Plan plan, PlanItem Function(PlanItem) change) async {
+    final current = planById(plan.id) ?? plan;
+    await _putPlan(current.copyWith(items: [for (final i in current.items) change(i)]));
+  }
+
+  /// Trễ giờ (kẹt xe, dậy muộn…): dời các mục CHƯA làm của ngày [day], bắt đầu từ
+  /// [fromMinute], thêm [delta] phút. Trả về số mục bị đẩy quá nửa đêm (nên bỏ bớt).
+  Future<int> shiftDay(Plan plan, int day, int fromMinute, int delta) async {
+    var overflow = 0;
+    await _replaceItems(plan, (i) {
+      if (i.dayIndex != day || i.status != ItemStatus.planned || i.startMinute < fromMinute) return i;
+      final start = (i.startMinute + delta).clamp(0, 24 * 60 - 5);
+      final end = (i.endMinute + delta).clamp(start + 5, 24 * 60);
+      if (i.endMinute + delta > 24 * 60) overflow++;
+      return i.copyWith(startMinute: start, endMinute: end);
+    });
+    return overflow;
+  }
+
+  /// Đổi giờ một mục (giữ nguyên thời lượng). [pushNext]: các mục chưa làm phía sau
+  /// cùng ngày bị chồng giờ thì lần lượt dời ra sau (cách nhau 5 phút).
+  Future<void> moveItem(Plan plan, PlanItem item, int newStart, {bool pushNext = true}) async {
+    final current = planById(plan.id) ?? plan;
+    final duration = item.endMinute - item.startMinute;
+    final start = newStart.clamp(0, 24 * 60 - 5);
+    final moved = item.copyWith(startMinute: start, endMinute: (start + duration).clamp(start + 5, 24 * 60));
+    final updated = <String, PlanItem>{item.id: moved};
+    if (pushNext) {
+      var prevEnd = moved.endMinute;
+      // Các mục vốn ở SAU mục này (theo giờ cũ) được xếp lại nối tiếp giờ mới.
+      final later = current.itemsForDay(item.dayIndex).where((i) => i.id != item.id && i.startMinute >= item.startMinute);
+      for (final i in later) {
+        if (i.status != ItemStatus.planned || i.startMinute >= prevEnd) {
+          prevEnd = i.endMinute > prevEnd ? i.endMinute : prevEnd;
+          continue;
+        }
+        final s = (prevEnd + 5).clamp(0, 24 * 60 - 5);
+        final next = i.copyWith(startMinute: s, endMinute: (s + i.endMinute - i.startMinute).clamp(s + 5, 24 * 60));
+        updated[i.id] = next;
+        prevEnd = next.endMinute;
+      }
+    }
+    await _putPlan(current.copyWith(items: [for (final i in current.items) updated[i.id] ?? i]));
+  }
+
+  /// Xoá một mục khỏi lịch.
+  Future<void> removeItem(Plan plan, PlanItem item) async {
+    final current = planById(plan.id) ?? plan;
+    await _putPlan(current.copyWith(items: [for (final i in current.items) if (i.id != item.id) i]));
+  }
+
+  PlanItem _itemFor(Place p, int day, int start, {String note = '', ItemKind kind = ItemKind.activity}) => PlanItem(
+        id: newId(),
+        kind: kind,
+        dayIndex: day,
+        startMinute: start,
+        endMinute: (start + p.durationMinutes).clamp(start + 15, 24 * 60),
+        title: p.name,
+        category: p.category,
+        refId: p.id,
+        cost: p.cost,
+        note: note,
+        mapsQuery: p.mapsQuery,
+        priceVerified: p.isVerified,
+        costKnown: p.costKnown,
+      );
+
+  /// Đổi một điểm sang địa điểm khác, giữ nguyên giờ bắt đầu.
+  Future<void> swapItem(Plan plan, PlanItem item, Place place, {String note = ''}) async {
+    final next = _itemFor(place, item.dayIndex, item.startMinute, note: note, kind: item.kind);
+    await _replaceItems(plan, (i) => i.id == item.id ? next : i);
+  }
+
+  /// Thêm một điểm vào ngày [day] lúc [start].
+  Future<void> addItem(Plan plan, int day, Place place, int start) async {
+    final current = planById(plan.id) ?? plan;
+    await _putPlan(current.copyWith(items: [...current.items, _itemFor(place, day, start)]));
+  }
+
+  /// Gợi ý địa điểm thay thế cho [item] (hoặc để thêm mới nếu [item] null):
+  /// cùng thành phố, chưa có trong chuyến, đang mở cửa lúc đó, gần điểm cũ, nổi bật.
+  /// [indoorOnly]: chỉ nơi trong nhà (trời mưa).
+  List<Place> alternativesFor(Plan plan, {PlanItem? item, int? atMinute, bool indoorOnly = false}) {
+    final city = plan.city;
+    if (city == null) return const [];
+    final used = {for (final i in plan.items) if (i.refId != null) i.refId!};
+    final at = atMinute ?? item?.startMinute ?? 9 * 60;
+    final origin = item?.refId == null ? null : placeById(item!.refId!);
+    final mealSlot = item?.kind == ItemKind.meal;
+    final candidates = [
+      for (final p in placesByCity[city] ?? const <Place>[])
+        if (!used.contains(p.id) &&
+            p.openMinute <= at &&
+            p.closeMinute >= at + 30 &&
+            (mealSlot ? p.isFood : true) &&
+            (!indoorOnly || indoorCategories.contains(p.category)))
+          p,
+    ];
+    double score(Place p) {
+      final km = origin == null ? 0.0 : travelMinutes(origin, p) / 3.0;
+      final sameKind = item != null && p.category == item.category ? 0.3 : 0.0;
+      return p.rank + sameKind - km * 0.05;
+    }
+
+    candidates.sort((a, b) => score(b).compareTo(score(a)));
+    return candidates.take(12).toList();
+  }
+
+  /// Trời mưa: đổi các điểm NGOÀI TRỜI chưa làm của ngày [day] (từ [fromMinute]) sang
+  /// nơi trong nhà gần đó. Trả về số điểm đã đổi.
+  Future<int> rainSwap(Plan plan, int day, {int fromMinute = 0, String note = ''}) async {
+    var current = planById(plan.id) ?? plan;
+    var changed = 0;
+    for (final i in current.itemsForDay(day)) {
+      if (i.status != ItemStatus.planned || i.startMinute < fromMinute || !outdoorCategories.contains(i.category)) {
+        continue;
+      }
+      final alt = alternativesFor(current, item: i, indoorOnly: true).where((p) => !p.isFood).firstOrNull;
+      if (alt == null) continue;
+      final next = _itemFor(alt, day, i.startMinute, note: note);
+      current = current.copyWith(items: [for (final x in current.items) x.id == i.id ? next : x]);
+      changed++;
+    }
+    if (changed > 0) await _putPlan(current);
+    return changed;
+  }
 
   Future<void> deletePlan(String id) async {
     plans = plans.where((p) => p.id != id).toList();

@@ -69,6 +69,14 @@ class TripsTab extends StatelessWidget {
                   onUndo: () => AppScope.read(context).restorePlan(p),
                   actions: [
                     ItemAction(icon: Icons.open_in_new_rounded, label: s.open, onTap: () => openPlan(context, p)),
+                    ItemAction(
+                      icon: Icons.edit_calendar_outlined,
+                      label: s.editTripTitle,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => CreateTripScreen(editPlan: p)),
+                      ),
+                    ),
                     ItemAction(icon: Icons.edit_outlined, label: s.rename, onTap: () => _rename(context, p)),
                   ],
                   child: TripCard(plan: p),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../l10n/strings.dart';
 import '../models/categories.dart';
+import '../models/plan.dart';
 import '../models/trip_prefs.dart';
 import '../ui/category_style.dart';
 import '../utils/format.dart';
@@ -12,7 +13,10 @@ import 'plan_detail_screen.dart';
 /// Tạo chuyến đi: điểm đến, ngày, và tuỳ chọn riêng cho chuyến
 /// (sở thích, nhịp đi chơi, ngân sách nếu muốn tiết kiệm).
 class CreateTripScreen extends StatefulWidget {
-  const CreateTripScreen({super.key, this.initialCity, this.initialStart, this.initialDays});
+  const CreateTripScreen({super.key, this.initialCity, this.initialStart, this.initialDays, this.editPlan});
+
+  /// Sửa chuyến đã có: điền sẵn điểm đến, ngày, ngân sách; lưu thì gợi ý lại và thay chuyến cũ.
+  final Plan? editPlan;
 
   final String? initialCity;
   final DateTime? initialStart;
@@ -42,6 +46,13 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
     if (widget.initialStart != null) _start = dateOnly(widget.initialStart!);
     _prefs = state.tripPrefs;
     _days = (widget.initialDays ?? _prefs.days).clamp(1, maxDays);
+    final edit = widget.editPlan;
+    if (edit != null) {
+      if (edit.city != null && state.cities.contains(edit.city)) _city = edit.city;
+      _start = dateOnly(edit.startDate);
+      _days = edit.days.clamp(1, maxDays);
+      _prefs = _prefs.copyWith(trackBudget: edit.budget != null, totalBudget: edit.budget ?? _prefs.totalBudget, days: _days);
+    }
     _daysCtl = TextEditingController(text: '$_days');
     _budgetCtl = TextEditingController(text: groupThousands(_prefs.totalBudget));
   }
@@ -62,8 +73,11 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
   Future<void> _create() async {
     setState(() => _busy = true);
     final s = S.of(context);
+    final edit = widget.editPlan;
+    // Giữ tên người dùng đã đặt; tên mặc định ("Khám phá X") thì đổi theo điểm đến mới.
     final plan = await AppScope.read(context).createTrip(
-      title: s.tripTitle(_city!),
+      replacing: edit,
+      title: edit != null && edit.title != s.tripTitle(edit.city ?? '') ? edit.title : s.tripTitle(_city!),
       city: _city!,
       startDate: _start,
       days: _days,
@@ -71,6 +85,11 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
       s: s,
     );
     if (!mounted) return;
+    // Đang sửa (mở từ màn chuyến đi): quay lại màn đó, nó tự cập nhật theo lịch mới.
+    if (edit != null) {
+      Navigator.pop(context);
+      return;
+    }
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => PlanDetailScreen(planId: plan.id)),
@@ -90,7 +109,7 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
         );
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.newTripTitle)),
+      appBar: AppBar(title: Text(widget.editPlan == null ? s.newTripTitle : s.editTripTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -124,7 +143,7 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
                 final d = await showDatePicker(
                   context: context,
                   initialDate: _start,
-                  firstDate: dateOnly(DateTime.now()),
+                  firstDate: _start.isBefore(dateOnly(DateTime.now())) ? _start : dateOnly(DateTime.now()),
                   lastDate: DateTime.now().add(const Duration(days: 365)),
                 );
                 if (d != null) setState(() => _start = d);
@@ -227,7 +246,7 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
             icon: _busy
                 ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.auto_awesome),
-            label: Text(s.suggestItinerary),
+            label: Text(widget.editPlan == null ? s.suggestItinerary : s.updateItinerary),
           ),
         ],
       ),

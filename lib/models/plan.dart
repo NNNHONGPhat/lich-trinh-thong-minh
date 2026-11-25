@@ -54,11 +54,11 @@ class PlanItem {
   /// Mục có thể phản hồi (làm / bỏ qua / đánh giá) để app học thói quen.
   bool get isLearnable => kind != ItemKind.meal;
 
-  PlanItem copyWith({ItemStatus? status, int? Function()? rating}) => PlanItem(
+  PlanItem copyWith({ItemStatus? status, int? Function()? rating, int? startMinute, int? endMinute}) => PlanItem(
         id: id,
         dayIndex: dayIndex,
-        startMinute: startMinute,
-        endMinute: endMinute,
+        startMinute: startMinute ?? this.startMinute,
+        endMinute: endMinute ?? this.endMinute,
         title: title,
         category: category,
         kind: kind,
