@@ -28,6 +28,7 @@ class S {
   String get rename => _t('Đổi tên', 'Rename');
   String get perPerson => _t('/người', 'per person');
   String get estimatedByType => _t('ước tính theo loại quán', 'estimated by type of place');
+  String get todaysPick => _t('Gợi ý hôm nay', "Today's pick");
   String get editTripTitle => _t('Chỉnh sửa chuyến đi', 'Edit trip');
   String get updateItinerary => _t('Cập nhật lịch trình', 'Update itinerary');
   String get adjustTitle => _t('Điều chỉnh theo thực tế', 'Adjust to reality');

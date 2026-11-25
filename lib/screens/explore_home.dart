@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
@@ -27,9 +29,17 @@ class _ExploreHomeState extends State<ExploreHome> {
 
   int _heroPage = 0;
 
+  /// Ảnh lớn đầu trang tự đổi sang điểm đến nổi bật khác mỗi 7 giây.
+  int _headerIndex = 0;
+  Timer? _rotate;
+  static const rotateEvery = Duration(seconds: 7);
+
   @override
   void initState() {
     super.initState();
+    _rotate = Timer.periodic(rotateEvery, (_) {
+      if (mounted) setState(() => _headerIndex++);
+    });
     LocationService.current.addListener(_onLocation);
     LocationService.refresh();
   }
@@ -41,6 +51,7 @@ class _ExploreHomeState extends State<ExploreHome> {
 
   @override
   void dispose() {
+    _rotate?.cancel();
     LocationService.current.removeListener(_onLocation);
     super.dispose();
   }
@@ -130,8 +141,12 @@ class _ExploreHomeState extends State<ExploreHome> {
           // ---------- Đầu trang: ảnh thật của điểm đến + ô tìm kiếm ----------
           SliverToBoxAdapter(
             child: _PhotoHeader(
-              city: foodCity,
-              located: here != null,
+              city: featured.isEmpty ? null : featured[_headerIndex % featured.length],
+              // Khung đầu tiên là thành phố gần bạn (khi đã có vị trí).
+              located: here != null && featured.isNotEmpty && _headerIndex % featured.length == 0,
+              index: featured.isEmpty ? 0 : _headerIndex % featured.length,
+              count: featured.length,
+              onCity: (c) => _list(s.exploreCity(c), (p) => p.city == c),
               level: state.stats.level,
               onLevel: () => widget.onOpenTab(1),
               onSearch: () => Navigator.push(
@@ -424,10 +439,16 @@ class _PhotoHeader extends StatelessWidget {
     required this.level,
     required this.onLevel,
     required this.onSearch,
+    required this.onCity,
+    this.index = 0,
+    this.count = 0,
   });
 
   final String? city;
   final bool located;
+  final int index;
+  final int count;
+  final ValueChanged<String> onCity;
   final int level;
   final VoidCallback onLevel;
   final VoidCallback onSearch;
@@ -444,7 +465,16 @@ class _PhotoHeader extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (city != null) PlacePhoto(id: cityPhotoId(city!, AppScope.of(context)), category: 'nature'),
+            // Ảnh đổi mờ dần sang điểm đến tiếp theo.
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 900),
+              child: city == null
+                  ? const SizedBox.expand()
+                  : SizedBox.expand(
+                      key: ValueKey(city),
+                      child: PlacePhoto(id: cityPhotoId(city!, AppScope.of(context)), category: 'nature'),
+                    ),
+            ),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -465,9 +495,11 @@ class _PhotoHeader extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(located ? s.yourArea : s.exploringCity,
+                            Text(located ? s.yourArea : s.todaysPick,
                                 style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
-                            Row(
+                            InkWell(
+                              onTap: city == null ? null : () => onCity(city!),
+                              child: Row(
                               children: [
                                 const Icon(Icons.place_rounded, color: Colors.white, size: 18),
                                 const SizedBox(width: 4),
@@ -480,6 +512,7 @@ class _PhotoHeader extends StatelessWidget {
                                   ),
                                 ),
                               ],
+                            ),
                             ),
                           ],
                         ),
@@ -510,6 +543,24 @@ class _PhotoHeader extends StatelessWidget {
                       letterSpacing: -0.5,
                     ),
                   ),
+                  if (count > 1) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (var i = 0; i < count; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            margin: const EdgeInsets.only(right: 5),
+                            width: i == index ? 18 : 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: i == index ? 0.95 : 0.45),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   Material(
                     color: Colors.white,
