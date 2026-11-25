@@ -37,11 +37,22 @@ class _ExploreHomeState extends State<ExploreHome> {
   @override
   void initState() {
     super.initState();
+    _startRotation();
+    LocationService.current.addListener(_onLocation);
+    LocationService.refresh();
+  }
+
+  void _startRotation() {
+    _rotate?.cancel();
     _rotate = Timer.periodic(rotateEvery, (_) {
       if (mounted) setState(() => _headerIndex++);
     });
-    LocationService.current.addListener(_onLocation);
-    LocationService.refresh();
+  }
+
+  /// Vuốt ảnh đầu trang: sang trái = điểm đến tiếp theo, sang phải = điểm trước.
+  void _swipeHeader(int step) {
+    setState(() => _headerIndex += step);
+    _startRotation();
   }
 
   void _onLocation() {
@@ -147,6 +158,7 @@ class _ExploreHomeState extends State<ExploreHome> {
               index: featured.isEmpty ? 0 : _headerIndex % featured.length,
               count: featured.length,
               onCity: (c) => _list(s.exploreCity(c), (p) => p.city == c),
+              onSwipe: _swipeHeader,
               level: state.stats.level,
               onLevel: () => widget.onOpenTab(1),
               onSearch: () => Navigator.push(
@@ -440,6 +452,7 @@ class _PhotoHeader extends StatelessWidget {
     required this.onLevel,
     required this.onSearch,
     required this.onCity,
+    required this.onSwipe,
     this.index = 0,
     this.count = 0,
   });
@@ -449,6 +462,7 @@ class _PhotoHeader extends StatelessWidget {
   final int index;
   final int count;
   final ValueChanged<String> onCity;
+  final ValueChanged<int> onSwipe;
   final int level;
   final VoidCallback onLevel;
   final VoidCallback onSearch;
@@ -458,7 +472,14 @@ class _PhotoHeader extends StatelessWidget {
     final s = S.of(context);
     final scheme = Theme.of(context).colorScheme;
     final top = MediaQuery.paddingOf(context).top;
-    return ClipRRect(
+    // Vuốt ngang để lướt qua lại giữa các điểm đến (vuốt dọc vẫn cuộn trang như thường).
+    return GestureDetector(
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v.abs() < 150) return;
+        onSwipe(v < 0 ? 1 : -1);
+      },
+      child: ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       child: SizedBox(
         height: 312 + top,
@@ -593,6 +614,7 @@ class _PhotoHeader extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
