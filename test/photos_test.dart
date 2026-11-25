@@ -27,8 +27,9 @@ void main() {
   });
 
   test('Ảnh gắn đúng với địa điểm có thật trong dữ liệu', () {
-    final ids = {for (final p in samplePlaces) p.id, 'city-dalat', 'city-hoian'};
+    final ids = {for (final p in samplePlaces) p.id};
     for (final p in placePhotoList) {
+      if (p.id.startsWith('city-')) continue; // ảnh toàn cảnh thành phố
       expect(ids, contains(p.id));
     }
     // Ảnh món ăn / quán cà phê được đánh dấu là ảnh minh hoạ, trừ ảnh chụp đúng

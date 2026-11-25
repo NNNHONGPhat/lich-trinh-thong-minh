@@ -17,6 +17,11 @@ String cityPhotoId(String city, [AppState? state]) {
   final own = switch (city) {
     'Đà Lạt' => 'city-dalat',
     'Hội An' => 'city-hoian',
+    'Vinh' => 'city-vinh',
+    'Hà Tiên' => 'city-hatien',
+    'Pleiku' => 'city-pleiku',
+    'Mộc Châu' => 'city-mocchau',
+    'Kon Tum' => 'city-kontum',
     _ => null,
   };
   if (own != null) return own;
