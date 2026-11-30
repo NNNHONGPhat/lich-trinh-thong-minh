@@ -4,8 +4,8 @@
 
 - **Tải và dùng thử:** https://lichtrinhthongminh.github.io
 - **Nền tảng:** Android (APK), web (iPhone, iPad, máy tính)
-- **Sinh viên:** [họ tên, MSSV, lớp]
-- **Giảng viên hướng dẫn:** [họ tên]
+- **Sinh viên:** [Nhóm đồ án-TT-11]
+- **Giảng viên hướng dẫn:** [LÊ QUỐC ANH]
 
 ## Bài toán
 
