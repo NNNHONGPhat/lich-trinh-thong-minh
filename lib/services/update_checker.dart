@@ -18,7 +18,7 @@ class AppUpdate {
 class UpdateChecker {
   UpdateChecker._();
 
-  static const _repo = 'NNNHONGPhat/lich-trinh-thong-minh-app';
+  static const _repo = 'lichtrinhthongminh/lichtrinhthongminh.github.io';
 
   /// Link tải bản mới nhất (luôn trỏ tới bản mới nhất).
   static const latestApk = 'https://github.com/$_repo/releases/latest/download/lich-trinh-thong-minh.apk';
