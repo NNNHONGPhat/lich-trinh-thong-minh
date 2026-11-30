@@ -45,6 +45,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       authNotice.value = (
         message: result == SignUpResult.confirmEmail ? s.confirmEmailSent : s.signUpSuccess,
         email: email,
+        isError: false,
       );
       if (mounted && Navigator.canPop(context)) Navigator.pop(context);
     } catch (e) {

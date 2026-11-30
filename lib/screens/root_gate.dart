@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../l10n/strings.dart';
 import '../settings.dart';
+import 'auth/auth_common.dart';
+import 'auth/new_password_screen.dart';
 import 'auth/sign_in_screen.dart';
 import 'home_screen.dart';
 import 'onboarding_screen.dart';
@@ -56,6 +58,14 @@ class _RootGateState extends State<RootGate> {
   void _onAuthChanged() {
     if (!mounted) return;
     final state = AppScope.read(context);
+    // Link hết hạn / đã dùng: chỉ báo ở màn đăng nhập, người đang dùng app không bị ảnh hưởng.
+    final linkError = state.repo.takeLinkError();
+    if (linkError != null) {
+      if (state.repo.needsSignIn) {
+        authNotice.value = (message: S.of(context).linkUnusable, email: null, isError: true);
+      }
+      return;
+    }
     // Đóng các màn đang mở chồng lên (đăng ký, cài đặt…) để về màn gốc.
     rootNavigatorKey.currentState?.popUntil((r) => r.isFirst);
     // Đổi tài khoản / đăng xuất: nạp lại dữ liệu của người dùng mới.
@@ -85,6 +95,7 @@ class _RootGateState extends State<RootGate> {
     if (!_splashDone) return const SplashScreen();
     if (!settings.introSeen) return OnboardingScreen(onDone: () => settings.setIntroSeen(true));
     if (state.repo.needsSignIn) return const SignInScreen();
+    if (state.repo.inPasswordRecovery) return const NewPasswordScreen();
     if (_error != null) {
       return _ErrorView(error: _error!, onRetry: () => setState(() => _error = null));
     }

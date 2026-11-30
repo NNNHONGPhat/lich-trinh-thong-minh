@@ -39,6 +39,8 @@ String authErrorMessage(S s, Object e) {
     if (code == 'invalid_credentials' || msg.contains('invalid login')) return s.errInvalidCredentials;
     if (code == 'email_not_confirmed' || msg.contains('not confirmed')) return s.errEmailNotConfirmed;
     if (code == 'user_already_exists' || msg.contains('already registered')) return s.errUserExists;
+    if (code == 'same_password') return s.errSamePassword;
+    if (code == 'otp_expired') return s.errResetCode;
     if (code == 'weak_password') return s.errWeakPassword;
     if (e is AuthRetryableFetchException) return s.errNetwork;
     return s.errGeneric(e.message);
@@ -354,7 +356,7 @@ class _GooglePainter extends CustomPainter {
 /// Thông báo gửi từ màn Đăng ký về màn Đăng nhập ("Đăng ký thành công…")
 /// kèm email để điền sẵn. Dùng ValueNotifier để vẫn hiện được kể cả khi màn
 /// đăng ký bị đóng tự động.
-final authNotice = ValueNotifier<({String message, String? email})?>(null);
+final authNotice = ValueNotifier<({String message, String? email, bool isError})?>(null);
 
 /// Nền đầu trang đăng nhập/đăng ký: dải màu thương hiệu (cùng tông với logo),
 /// điểm vài vòng tròn mờ và đường lộ trình chấm chấm — gọn, không dùng ảnh chụp.

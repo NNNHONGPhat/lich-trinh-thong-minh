@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,14 +10,34 @@ import '../models/place.dart';
 import '../models/plan.dart';
 import '../models/routine.dart';
 import '../models/trip_prefs.dart';
+import 'auth_events.dart';
 import 'repository.dart';
 
 /// Đồng bộ dữ liệu với Supabase. Schema nằm ở `supabase/schema.sql`.
 /// Row Level Security đảm bảo mỗi người chỉ đọc/ghi được dữ liệu của mình.
 class SupabaseRepository extends Repository {
-  SupabaseRepository(this.client);
+  SupabaseRepository(this.client) : _filter = AuthEventFilter(client.auth.currentUser?.id) {
+    client.auth.onAuthStateChange.listen(
+      (data) {
+        final changed = _filter.accept(
+          isRecovery: data.event == AuthChangeEvent.passwordRecovery,
+          uid: client.auth.currentUser?.id,
+        );
+        if (changed) _changes.add(null);
+      },
+      onError: (Object e) {
+        // Mất mạng lúc gia hạn phiên không phải lỗi của link.
+        if (e is! AuthException || e is AuthRetryableFetchException) return;
+        _linkError = e.message;
+        _changes.add(null);
+      },
+    );
+  }
 
   final SupabaseClient client;
+  final AuthEventFilter _filter;
+  final _changes = StreamController<void>.broadcast();
+  String? _linkError;
 
   @override
   String get label => 'Supabase';
@@ -27,7 +49,7 @@ class SupabaseRepository extends Repository {
   String? get accountEmail => client.auth.currentUser?.email;
 
   @override
-  Stream<void> get authChanges => client.auth.onAuthStateChange;
+  Stream<void> get authChanges => _changes.stream;
 
   String get _uid => client.auth.currentUser!.id;
 
@@ -48,7 +70,28 @@ class SupabaseRepository extends Repository {
   bool get supportsPasswordReset => true;
 
   @override
-  Future<void> resetPassword(String email) => client.auth.resetPasswordForEmail(email.trim());
+  Future<void> resetPassword(String email) =>
+      client.auth.resetPasswordForEmail(email.trim(), redirectTo: _redirect);
+
+  @override
+  Future<void> verifyResetCode(String email, String code) =>
+      client.auth.verifyOTP(email: email.trim(), token: code.trim(), type: OtpType.recovery);
+
+  @override
+  bool get inPasswordRecovery => _filter.recovering && !needsSignIn;
+
+  @override
+  Future<void> updatePassword(String password) => client.auth.updateUser(UserAttributes(password: password));
+
+  @override
+  Future<void> finishPasswordRecovery() => client.auth.signOut(scope: SignOutScope.global);
+
+  @override
+  String? takeLinkError() {
+    final e = _linkError;
+    _linkError = null;
+    return e;
+  }
 
   @override
   Future<void> signOut() => client.auth.signOut();
@@ -57,6 +100,7 @@ class SupabaseRepository extends Repository {
   /// Phải khai báo trong Supabase > Authentication > URL Configuration > Redirect URLs,
   /// AndroidManifest.xml và ios/Runner/Info.plist.
   static const mobileRedirect = 'io.lichtrinh.app://login-callback';
+  String get _redirect => kIsWeb ? webRedirect(Uri.base) : mobileRedirect;
 
   @override
   bool get supportsSocialSignIn => true;
@@ -64,7 +108,7 @@ class SupabaseRepository extends Repository {
   /// Đăng nhập Google qua trang đăng nhập của nhà cung cấp.
   Future<bool> signInWithProvider(OAuthProvider provider) => client.auth.signInWithOAuth(
         provider,
-        redirectTo: kIsWeb ? webRedirect(Uri.base) : mobileRedirect,
+        redirectTo: _redirect,
         authScreenLaunchMode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
       );
 

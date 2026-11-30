@@ -31,6 +31,19 @@ abstract class Repository {
   bool get supportsPasswordReset => false;
   Future<void> resetPassword(String email) => throw UnsupportedError('resetPassword');
 
+  /// Xác nhận mã trong email khôi phục (dùng được cả khi không mở được link).
+  Future<void> verifyResetCode(String email, String code) => throw UnsupportedError('verifyResetCode');
+
+  /// Đã mở link / nhập mã khôi phục, đang chờ đặt mật khẩu mới.
+  bool get inPasswordRecovery => false;
+  Future<void> updatePassword(String password) => throw UnsupportedError('updatePassword');
+
+  /// Kết thúc khôi phục: đăng xuất mọi thiết bị.
+  Future<void> finishPasswordRecovery() => signOut();
+
+  /// Lỗi của link đăng nhập / khôi phục vừa mở (đọc một lần rồi xoá).
+  String? takeLinkError() => null;
+
   /// Đăng nhập Google (chỉ khi có máy chủ).
   bool get supportsSocialSignIn => false;
 

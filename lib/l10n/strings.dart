@@ -125,7 +125,24 @@ class S {
   String get enterEmailFirst =>
       _t('Nhập email để nhận link đặt lại mật khẩu', 'Enter your email to get a reset link');
   String resetSent(String email) =>
-      _t('Đã gửi link đặt lại mật khẩu tới $email', 'Password reset link sent to $email');
+      _t('Đã yêu cầu đặt lại mật khẩu cho $email', 'Password reset requested for $email');
+  String get newPasswordTitle => _t('Đặt mật khẩu mới', 'Set a new password');
+  String get newPassword => _t('Mật khẩu mới', 'New password');
+  String get saveNewPassword => _t('Lưu mật khẩu mới', 'Save new password');
+  String get passwordChanged =>
+      _t('Đã đổi mật khẩu. Mời bạn đăng nhập lại.', 'Password changed. Please sign in again.');
+  String get resetCodeTitle => _t('Kiểm tra email', 'Check your email');
+  String resetCodeBody(String email) => _t(
+      'Nếu $email đã đăng ký, bạn sẽ nhận được email. Nhập mã trong email, hoặc mở link trong email trên chính máy này.',
+      'If $email is registered you will get an email. Enter its code, or open its link on this device.');
+  String get resetCode => _t('Mã trong email', 'Code from the email');
+  String get confirmCode => _t('Xác nhận mã', 'Confirm code');
+  String get useEmailLink => _t('Dùng link', 'Use the link');
+  String get errResetCode => _t('Mã sai hoặc đã hết hạn', 'The code is wrong or has expired');
+  String get errSamePassword =>
+      _t('Mật khẩu mới phải khác mật khẩu cũ', 'The new password must differ from the old one');
+  String get linkUnusable => _t('Link không dùng được hoặc đã hết hạn. Hãy thử lại.',
+      'The link is invalid or has expired. Please try again.');
   String get signUpSuccess =>
       _t('Đăng ký thành công! Mời bạn đăng nhập.', 'Account created! Please sign in.');
   String get confirmEmailSent => _t(

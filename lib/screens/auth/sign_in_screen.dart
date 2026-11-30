@@ -39,8 +39,8 @@ class _SignInScreenState extends State<SignInScreen> {
     _password.clear();
     if (mounted) {
       setState(() {
-        _info = notice.message;
-        _error = null;
+        _info = notice.isError ? null : notice.message;
+        _error = notice.isError ? notice.message : null;
       });
     }
   }
@@ -91,6 +91,41 @@ class _SignInScreenState extends State<SignInScreen> {
       await repo.resetPassword(email);
       if (mounted) setState(() => _info = s.resetSent(email));
     });
+    if (_info == null || !mounted) return;
+    final code = await _askResetCode(s, email);
+    if (code == null || code.isEmpty || !mounted) return;
+    await _run(() => repo.verifyResetCode(email, code));
+  }
+
+  /// Nhập mã trong email. Đóng hộp này nếu muốn dùng link trong email.
+  Future<String?> _askResetCode(S s, String email) {
+    var code = '';
+    return showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(s.resetCodeTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.resetCodeBody(email)),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('reset-code'),
+              keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              decoration: InputDecoration(labelText: s.resetCode),
+              onChanged: (v) => code = v.trim(),
+              onSubmitted: (_) => Navigator.pop(c, code),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(s.useEmailLink)),
+          FilledButton(onPressed: () => Navigator.pop(c, code), child: Text(s.confirmCode)),
+        ],
+      ),
+    );
   }
 
   Future<void> _openSignUp() =>

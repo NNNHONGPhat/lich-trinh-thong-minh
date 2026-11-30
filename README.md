@@ -1,137 +1,162 @@
-# Gợi ý lịch trình thông minh theo thói quen
+# Lịch trình thông minh
 
-App Flutter gồm hai phần:
+Ứng dụng gợi ý lịch trình theo thói quen: xây dựng thói quen hằng ngày và lên kế hoạch du lịch Việt Nam.
 
-- **Hằng ngày – thói quen**: tạo thói quen (tên, tần suất theo thứ trong tuần, giờ nhắc,
-  thời gian làm và thời gian nghỉ do người dùng tự chọn), check-in mỗi ngày để giữ
-  **chuỗi (streak)**, nhận **XP**, **lên cấp**; lỡ một ngày thì dùng **Đóng băng chuỗi**.
-  Luật check-in nằm ở `lib/services/habit_engine.dart`, theo đúng sơ đồ hoạt động
-  "Check-in Thói quen Hằng ngày". App gợi ý giờ cho thói quen mới dựa trên giờ
-  người dùng hay check-in, loại thói quen và nhịp sinh hoạt (tránh giờ ăn, giờ ngủ,
-  thói quen khác).
-- **Du lịch**: chọn điểm đến, số ngày, sở thích, nhịp đi chơi và (tuỳ chọn) ngân sách;
-  app xếp lịch tham quan theo giờ mở cửa và giờ ăn quen thuộc, gom các điểm gần nhau,
-  có nút chỉ đường Google Maps.
+- **Tải và dùng thử:** https://lichtrinhthongminh.github.io
+- **Nền tảng:** Android (APK), web (iPhone, iPad, máy tính)
+- **Sinh viên:** [họ tên, MSSV, lớp]
+- **Giảng viên hướng dẫn:** [họ tên]
 
-**Nhịp sinh hoạt** (giờ dậy, giờ ăn, giờ ngủ) dùng chung cho cả hai phần.
+## Bài toán
 
-**Đăng nhập**: khi chưa cấu hình Supabase, đăng ký / đăng nhập bằng email vẫn dùng được
-với tài khoản lưu trên máy (mật khẩu băm PBKDF2-SHA256, dữ liệu tách theo tài khoản),
-hoặc "Dùng thử không cần tài khoản". Google cần Supabase.
+Người dùng thường phải dùng một app cho thói quen và một app khác cho du lịch, dù cả hai cùng phụ thuộc vào nhịp sinh hoạt: giờ dậy, giờ ăn, giờ ngủ. Ứng dụng dùng chung nhịp sinh hoạt đó để nhắc thói quen và xếp lịch tham quan, rồi điều chỉnh gợi ý theo phản hồi của người dùng.
 
-## Chạy app
+## Chức năng
+
+| Nhóm | Nội dung |
+|---|---|
+| Thói quen | Tạo, sửa, xoá; chọn ngày, giờ nhắc, thời lượng; check-in; chuỗi ngày, XP, cấp độ, đóng băng chuỗi |
+| Nhắc nhở | Thông báo đúng giờ trên Android, tuỳ chọn nhắc trước hoặc kiểu báo thức |
+| Khám phá | 39 điểm đến; tìm kiếm không dấu; địa điểm gần vị trí hiện tại; lưu yêu thích |
+| Chuyến đi | Gợi ý lịch theo điểm đến, số ngày, sở thích, nhịp đi và ngân sách; chỉ đường bằng Google Maps |
+| Điều chỉnh | Dời lịch khi trễ, đổi sang nơi trong nhà khi mưa, đổi giờ, đổi hoặc thêm điểm, sửa cả chuyến |
+| Giá | Giá ước tính và giá do người dùng báo |
+| Tài khoản | Email hoặc Google; quên mật khẩu bằng link hoặc mã; đồng bộ nhiều thiết bị |
+| Giao diện | Tiếng Việt và tiếng Anh; sáng và tối |
+
+## Công nghệ
+
+| Thành phần | Lựa chọn |
+|---|---|
+| Ứng dụng | Flutter 3.50, Dart 3.14 |
+| Quản lý trạng thái | `ChangeNotifier` và `InheritedNotifier` |
+| Máy chủ | Supabase: PostgreSQL, Auth, Row Level Security |
+| Thông báo, vị trí | `flutter_local_notifications`, `geolocator` |
+| Dữ liệu | Wikidata, OpenStreetMap, Wikimedia Commons |
+| Build và phát hành | GitHub Actions, GitHub Releases, GitHub Pages |
+
+## Kiến trúc
+
+```
+Màn hình (lib/screens, lib/ui)
+        │
+AppState (lib/app_state.dart)
+        ├── HabitEngine          luật check-in, chuỗi, XP
+        ├── TravelRecommender    xếp lịch chuyến đi
+        ├── HabitLearner         học từ phản hồi
+        └── Repository           giao diện truy cập dữ liệu
+              ├── SupabaseRepository   máy chủ, đồng bộ
+              └── LocalRepository      lưu trên máy, dùng khi chưa cấu hình máy chủ
+```
+
+`RootGate` quyết định màn hiển thị: giới thiệu, đăng nhập, đặt mật khẩu mới, khai báo nhịp sinh hoạt hoặc màn chính.
+
+## Thuật toán
+
+### Xếp lịch du lịch
+
+Thuật toán tham lam. Với mỗi ngày, app đặt bữa ăn quanh giờ ăn quen thuộc, rồi lần lượt chọn địa điểm còn mở cửa, kịp di chuyển và không vượt ngân sách. Điểm cơ bản của một địa điểm nằm trong khoảng 0 đến 1:
+
+```
+điểm = 0,40 × sở thích + 0,25 × độ nổi bật + 0,20 × mức yêu thích đã học + 0,15 × phù hợp ngân sách
+```
+
+- **Sở thích:** 1 nếu thuộc loại người dùng chọn, 0,25 nếu không.
+- **Độ nổi bật:** suy từ điểm tham khảo, hoặc số bài Wikipedia về địa danh.
+- **Phù hợp ngân sách:** giảm dần khi giá vượt 25% ngân sách ngày.
+- **Di chuyển:** ước lượng từ khoảng cách đường chim bay, chưa dùng dữ liệu giao thông.
+
+### Học từ phản hồi
+
+Từ các lần hoàn thành, bỏ qua và chấm sao, app tính mức yêu thích từng loại trong khoảng -1 đến 1. Tỉ lệ hoàn thành được làm trơn Laplace, và kết quả nhân với độ tin cậy `min(1, số mẫu / 5)`. Đây là thống kê trên máy, không phải mô hình học sâu.
+
+### Chuỗi và XP
+
+- Chỉ tính những ngày phải làm theo lịch của thói quen.
+- Duy trì chuỗi: `10 + min(2 × (chuỗi − 1), 20)` XP. Lần đầu, dùng đóng băng hoặc bắt đầu lại: 10 XP.
+- Đứt chuỗi: dùng một lượt đóng băng nếu còn, nếu hết thì về 1.
+- Tổng XP cần để đạt cấp L: `50 × (L − 1) × L`.
+
+## Dữ liệu
+
+| Nguồn | Nội dung | Giấy phép |
+|---|---|---|
+| Wikidata | 173 địa danh: tên, toạ độ, mô tả | CC0 |
+| OpenStreetMap | 964 quán ăn, cà phê, chợ, công viên (trước khi lọc khi nạp) | ODbL, © OpenStreetMap contributors |
+| Wikimedia Commons | Ảnh | Theo từng ảnh, ghi trong app ở mục Nguồn ảnh |
+| Nhập tay | 33 địa điểm ở Đà Lạt và Hội An | Nguồn ghi trong dữ liệu khi có |
+
+**Về giá:** khoảng giá của quán là mức do nhóm phát triển tự đặt theo loại quán, món và thành phố. Đây không phải số liệu khảo sát và chưa được đối chiếu với giá thật. App ghi rõ "ước tính". Giá người dùng báo được hiển thị bằng trung vị.
+
+## Cơ sở dữ liệu và bảo mật
+
+Lược đồ nằm ở [supabase/schema.sql](supabase/schema.sql): `profiles`, `habits`, `habit_checkins`, `plans`, `feedback_events`, `price_reports`, `places`. Bảng `tasks` thuộc phiên bản đầu.
+
+- Row Level Security: mỗi người chỉ đọc và ghi dữ liệu của mình. Riêng `price_reports` cho người đã đăng nhập đọc chung, gồm cả mã tài khoản ngẫu nhiên.
+- Khoá ký APK và cấu hình máy chủ nằm trong GitHub Secrets. Khoá publishable có trong app theo thiết kế của Supabase, quyền truy cập do RLS quyết định.
+- Tài khoản lưu trên máy băm mật khẩu bằng PBKDF2-HMAC-SHA256.
+
+## Chạy dự án
 
 ```bash
 flutter pub get
-flutter run -d chrome            # chưa có Supabase: chọn "Dùng offline" ở màn đăng nhập
+flutter run
 ```
 
-Dùng Supabase (đăng nhập và đồng bộ cloud):
+Không có cấu hình máy chủ thì app chạy ở chế độ lưu trên máy. Để dùng Supabase:
 
-1. Tạo project trên Supabase, mở SQL Editor và chạy `supabase/schema.sql`.
-2. Chạy app với key của project (không commit key vào code):
+1. Tạo dự án Supabase và chạy `supabase/schema.sql` trong SQL Editor.
+2. Authentication → URL Configuration → Redirect URLs: thêm `io.lichtrinh.app://login-callback` và địa chỉ bản web.
+3. Đăng nhập Google: tạo OAuth client loại Web, redirect URI là `https://<dự án>.supabase.co/auth/v1/callback`, rồi khai báo ở Providers → Google.
+4. Email khôi phục: cấu hình SMTP riêng, và thêm `{{ .Token }}` vào mẫu email Reset Password để gửi mã.
+5. Chạy:
 
 ```bash
-flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUPABASE_ANON_KEY=<publishable key>
+flutter run --dart-define=SUPABASE_URL=https://<dự án>.supabase.co --dart-define=SUPABASE_ANON_KEY=<publishable key>
 ```
 
-Nếu bảng `places` còn trống, app dùng dữ liệu mẫu (Đà Lạt, Hội An) trong `lib/data/sample_places.dart`. Giờ mở cửa và giá vé trong dữ liệu mẫu chỉ là ước lượng.
-
-## Mở trên điện thoại
-
-**Cách nhanh (cùng Wi-Fi, không cần cài gì):**
+## Kiểm thử và phát hành
 
 ```bash
-flutter build web --no-tree-shake-icons
-dart path/to/serve.dart build/web 8080      # hoặc bất kỳ server tĩnh nào
+flutter analyze
+flutter test
 ```
 
-Mở `http://<IP máy tính>:8080` trên trình duyệt điện thoại. Nếu Windows hỏi
-quyền tường lửa cho `dart.exe`, chọn **Allow** (mạng Private).
+Test tự động bao phủ luật thói quen, gợi ý và điều chỉnh lịch, tìm kiếm, ước tính giá, dữ liệu, khôi phục mật khẩu và một số luồng giao diện. Test dùng kho dữ liệu trên máy hoặc giả lập, chưa có test tích hợp với Supabase thật.
 
-**Cài APK lên Android:** cài Android Studio (kèm Android SDK), bật *USB debugging*
-trên điện thoại, cắm cáp rồi chạy `flutter run`; hoặc `flutter build apk --release`
-và chép file `build/app/outputs/flutter-apk/app-release.apk` sang điện thoại.
+Mỗi lần đẩy lên `main`, GitHub Actions phân tích code, chạy test, rồi build APK đã ký và bản web. Việc đăng lên trang tải được làm riêng sau khi kiểm tra.
 
-## Đăng nhập Google
-
-Nút "Tiếp tục với Google" dùng Supabase Auth. Cần làm một lần:
-
-1. **Supabase** → Authentication → URL Configuration → *Redirect URLs*, thêm:
-   - `io.lichtrinh.app://login-callback` (app Android/iOS)
-   - địa chỉ web của app, vd. `http://localhost:8080` (bản web)
-2. **Google**: tạo OAuth Client ID (loại *Web application*) trong Google Cloud Console,
-   thêm *Authorized redirect URI* là `https://<project>.supabase.co/auth/v1/callback`,
-   rồi dán Client ID + Secret vào Supabase → Authentication → Providers → Google.
-
-Deep link `io.lichtrinh.app://login-callback` đã được khai báo trong
-`android/app/src/main/AndroidManifest.xml` và `ios/Runner/Info.plist`.
-
-## Nhắc lịch
-
-- **Android / iOS**: thông báo hệ thống trước mỗi việc (mặc định 10 phút), kể cả
-  khi đã tắt app, có nút *Đã làm*, *Bỏ qua*, *Nhắc lại ngày mai*.
-- **Web**: trình duyệt không hỗ trợ đặt lịch thông báo, nên nhắc nhở hiện thành
-  thanh nổi trong app khi app đang mở.
-- Bật/tắt và chọn thời gian nhắc trước trong **Cài đặt → Nhắc nhở**.
-
-## Dữ liệu du lịch cả nước
-
-- `assets/data/places_vn.json`: khoảng 170 địa danh trên 39 điểm đến (Bắc, Trung, Nam),
-  lấy từ **Wikidata** (tên, toạ độ, mô tả, độ nổi tiếng) và ảnh từ **Wikimedia Commons**
-  (kèm tác giả và giấy phép). Ảnh được tải qua mạng khi xem.
-- `lib/data/sample_places.dart`: 33 địa điểm nhập tay ở Đà Lạt và Hội An, gồm quán ăn
-  và quán cà phê có địa chỉ cụ thể.
-- Địa danh từ Wikidata **không có giá, giờ mở cửa và điểm đánh giá**; app ghi rõ
-  "Chưa có thông tin · xem trên Google Maps" thay vì tự đặt số liệu.
-- Sinh lại dữ liệu: chạy truy vấn `tool/wikidata_places.sparql` tại
-  https://query.wikidata.org (tải kết quả dạng JSON), rồi:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tool/build_places.ps1 -WikidataJson <file.json>
-```
-
-## Độ chính xác dữ liệu
-
-Quán ăn / cà phê trong dữ liệu mẫu là quán cụ thể có địa chỉ đường phố (kèm link
-nguồn trong `source`). Giá và giờ mở cửa vẫn là **ước tính**, app hiển thị nhãn
-"ước tính". Nút **Chỉ đường / Xem trên Maps** tìm địa điểm theo tên trên Google
-Maps nên địa chỉ, giờ mở cửa và đánh giá lấy từ Google. Một địa điểm chỉ được
-hiển thị giá như giá chính xác khi bảng `places` có `verified_at` (và nên có
-`source` là link nguồn chính thức).
-
-## Luồng màn hình
-
-```
-Splash ─► Giới thiệu (chỉ lần đầu, có Bỏ qua / Tiếp)
-       ─► Đăng nhập / Đăng ký (Supabase Auth, email + mật khẩu)
-          · chưa cấu hình Supabase -> nút "Dùng offline"
-       ─► Khai báo thói quen (nếu chưa có)
-       ─► Màn chính: Hằng ngày · Du lịch · Thói quen · Cài đặt
-```
-
-`lib/screens/root_gate.dart` quyết định hiển thị màn nào và tự chuyển màn khi
-đăng nhập / đăng xuất. Cài đặt (ngôn ngữ Việt/Anh, giao diện Sáng/Tối/Hệ thống)
-lưu trên máy trong `lib/settings.dart`; toàn bộ chuỗi hiển thị nằm trong
-`lib/l10n/strings.dart`.
-
-## Cấu trúc
+## Cấu trúc thư mục
 
 ```
 lib/
-  models/      HabitProfile, Place, DailyTask, Plan/PlanItem, FeedbackEvent
-  services/    habit_learner, travel_recommender, daily_recommender,
-               repository (Local | Supabase)
-  screens/     splash, giới thiệu, auth/ (đăng nhập, đăng ký), cài đặt,
-               Hằng ngày, Du lịch, Thói quen, chi tiết lịch
-  l10n/        chuỗi tiếng Việt / tiếng Anh
-  app_state.dart  state chung (ChangeNotifier + InheritedNotifier)
-supabase/schema.sql  bảng + Row Level Security
-test/                test cho thuật toán gợi ý và luồng onboarding
+  data/       nạp dữ liệu, ảnh, ước tính giá
+  l10n/       chuỗi tiếng Việt và tiếng Anh
+  models/     thói quen, chuyến đi, địa điểm
+  screens/    các màn hình
+  services/   nghiệp vụ, lưu trữ, nhắc nhở, vị trí
+  ui/         thành phần giao diện dùng chung
+assets/       dữ liệu, ảnh, font, logo
+supabase/     lược đồ cơ sở dữ liệu
+test/         kiểm thử tự động
+tool/         script thu thập dữ liệu
 ```
 
-## Test
+## Hạn chế
 
-```bash
-flutter test
-```
+- Giá là ước tính, nhiều địa điểm chưa có ảnh riêng hoặc giờ mở cửa xác thực.
+- Bản web không nhắc khi đã đóng, và chưa có app iOS trên App Store.
+- "Trời mưa" và "Trễ giờ" do người dùng bấm, chưa nối dữ liệu thời tiết và giao thông.
+- Hoàn tác xoá thói quen không khôi phục lịch sử check-in trên máy chủ.
+- Chất lượng gợi ý chưa được đánh giá bằng khảo sát người dùng.
+
+## Hướng phát triển
+
+- Nối API thời tiết và giao thông để tự đề xuất điều chỉnh.
+- Bổ sung ảnh, giờ mở cửa và giá từ nguồn chính thức.
+- Khảo sát người dùng để đánh giá gợi ý.
+- Phát hành trên Google Play và App Store.
+
+## Công cụ hỗ trợ
+
+Dự án có sử dụng Claude (Anthropic) để hỗ trợ viết code, kiểm thử và tài liệu. Các commit liên quan được ghi đồng tác giả.
