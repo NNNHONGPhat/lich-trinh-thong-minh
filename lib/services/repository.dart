@@ -31,7 +31,7 @@ abstract class Repository {
   bool get supportsPasswordReset => false;
   Future<void> resetPassword(String email) => throw UnsupportedError('resetPassword');
 
-  /// Đăng nhập Google / Facebook (chỉ khi có máy chủ).
+  /// Đăng nhập Google (chỉ khi có máy chủ).
   bool get supportsSocialSignIn => false;
 
   /// Dùng thử không cần tài khoản (chỉ bản lưu trên máy).

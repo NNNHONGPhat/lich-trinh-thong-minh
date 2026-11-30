@@ -17,7 +17,7 @@ App Flutter gồm hai phần:
 
 **Đăng nhập**: khi chưa cấu hình Supabase, đăng ký / đăng nhập bằng email vẫn dùng được
 với tài khoản lưu trên máy (mật khẩu băm PBKDF2-SHA256, dữ liệu tách theo tài khoản),
-hoặc "Dùng thử không cần tài khoản". Google / Facebook cần Supabase.
+hoặc "Dùng thử không cần tài khoản". Google cần Supabase.
 
 ## Chạy app
 
@@ -53,9 +53,9 @@ quyền tường lửa cho `dart.exe`, chọn **Allow** (mạng Private).
 trên điện thoại, cắm cáp rồi chạy `flutter run`; hoặc `flutter build apk --release`
 và chép file `build/app/outputs/flutter-apk/app-release.apk` sang điện thoại.
 
-## Đăng nhập Google / Facebook
+## Đăng nhập Google
 
-Nút "Tiếp tục với Google / Facebook" dùng Supabase Auth. Cần làm một lần:
+Nút "Tiếp tục với Google" dùng Supabase Auth. Cần làm một lần:
 
 1. **Supabase** → Authentication → URL Configuration → *Redirect URLs*, thêm:
    - `io.lichtrinh.app://login-callback` (app Android/iOS)
@@ -63,9 +63,6 @@ Nút "Tiếp tục với Google / Facebook" dùng Supabase Auth. Cần làm mộ
 2. **Google**: tạo OAuth Client ID (loại *Web application*) trong Google Cloud Console,
    thêm *Authorized redirect URI* là `https://<project>.supabase.co/auth/v1/callback`,
    rồi dán Client ID + Secret vào Supabase → Authentication → Providers → Google.
-3. **Facebook**: tạo app tại developers.facebook.com, bật *Facebook Login*, thêm
-   *Valid OAuth Redirect URI* là `https://<project>.supabase.co/auth/v1/callback`,
-   rồi dán App ID + App Secret vào Supabase → Providers → Facebook.
 
 Deep link `io.lichtrinh.app://login-callback` đã được khai báo trong
 `android/app/src/main/AndroidManifest.xml` và `ios/Runner/Info.plist`.
@@ -80,7 +77,7 @@ Deep link `io.lichtrinh.app://login-callback` đã được khai báo trong
 
 ## Dữ liệu du lịch cả nước
 
-- `assets/data/places_vn.json`: khoảng 170 địa danh trên 34 điểm đến (Bắc, Trung, Nam),
+- `assets/data/places_vn.json`: khoảng 170 địa danh trên 39 điểm đến (Bắc, Trung, Nam),
   lấy từ **Wikidata** (tên, toạ độ, mô tả, độ nổi tiếng) và ảnh từ **Wikimedia Commons**
   (kèm tác giả và giấy phép). Ảnh được tải qua mạng khi xem.
 - `lib/data/sample_places.dart`: 33 địa điểm nhập tay ở Đà Lạt và Hội An, gồm quán ăn

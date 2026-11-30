@@ -5,7 +5,7 @@
 #   ANDROID_KEYSTORE_PASSWORD mật khẩu keystore
 #   ANDROID_KEY_ALIAS         tên khoá (upload)
 #   ANDROID_KEY_PASSWORD      mật khẩu khoá
-#   SUPABASE_URL, SUPABASE_ANON_KEY  (tuỳ chọn) máy chủ tài khoản, đăng nhập Google/Facebook
+#   SUPABASE_URL, SUPABASE_ANON_KEY  (tuỳ chọn) máy chủ tài khoản, đăng nhập Google
 # Không có secrets thì APK được ký bằng khoá debug (cài được, nhưng không cài đè bản cũ được).
 name: Build APK
 
@@ -69,10 +69,26 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: >-
           flutter build apk --release
-          --target-platform android-arm,android-arm64
+          --target-platform android-arm,android-arm64,android-x64
           --build-number=${{ github.run_number }}
           --dart-define=SUPABASE_URL="$SUPABASE_URL"
           --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      # Bản web: chạy trên iPhone (Safari) và mọi trình duyệt.
+      - name: Build web
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: >-
+          flutter build web --release --base-href /lich-trinh-thong-minh-app/
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: build/web
+          retention-days: 30
 
       - name: Đặt tên file APK
         run: cp build/app/outputs/flutter-apk/app-release.apk "lich-trinh-thong-minh-${{ github.run_number }}.apk"

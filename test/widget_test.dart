@@ -74,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.introSeen, isTrue);
 
-    // Màn đăng nhập: ô email/mật khẩu dùng được; Google/Facebook ghi rõ cần máy chủ.
+    // Màn đăng nhập: ô email/mật khẩu dùng được; Google ghi rõ cần máy chủ.
     expect(find.text('Chào mừng trở lại'), findsOneWidget);
     expect(find.text('Cần kết nối máy chủ'), findsOneWidget);
     await _signUp(tester, 'an@example.com', 'matkhau123');

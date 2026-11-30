@@ -140,8 +140,8 @@ class S {
       _t('Không kết nối được máy chủ. Hãy kiểm tra mạng.', 'Cannot reach the server. Check your connection.');
   String errGeneric(String msg) => _t('Có lỗi xảy ra: $msg', 'Something went wrong: $msg');
   String get localAccountNote => _t(
-      'Tài khoản được lưu trên máy này. Kết nối máy chủ (Supabase) để đồng bộ nhiều thiết bị và đăng nhập Google/Facebook.',
-      'Your account is stored on this device. Connect a server (Supabase) to sync devices and use Google/Facebook sign-in.');
+      'Tài khoản được lưu trên máy này. Kết nối máy chủ (Supabase) để đồng bộ nhiều thiết bị và đăng nhập Google.',
+      'Your account is stored on this device. Connect a server (Supabase) to sync devices and use Google sign-in.');
   String get continueAsGuest => _t('Dùng thử không cần tài khoản', 'Try without an account');
   String get socialNeedsServer => _t('Cần kết nối máy chủ', 'Needs a server connection');
 
@@ -570,11 +570,10 @@ class S {
 
   // ---------- Đăng nhập mạng xã hội ----------
   String get continueWithGoogle => _t('Tiếp tục với Google', 'Continue with Google');
-  String get continueWithFacebook => _t('Tiếp tục với Facebook', 'Continue with Facebook');
   String get orUseEmail => _t('hoặc dùng email', 'or use email');
   String get oauthNeedsSetup => _t(
-      'Đăng nhập Google/Facebook cần cấu hình Supabase và bật nhà cung cấp tương ứng (xem README).',
-      'Google/Facebook sign-in needs Supabase configured with that provider enabled (see README).');
+      'Đăng nhập Google cần cấu hình Supabase và bật nhà cung cấp tương ứng (xem README).',
+      'Google sign-in needs Supabase configured with that provider enabled (see README).');
 
   // ---------- Lời chào ----------
   String greeting(int hour) => hour < 11

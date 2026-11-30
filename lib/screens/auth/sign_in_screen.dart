@@ -7,7 +7,7 @@ import 'auth_common.dart';
 import 'sign_up_screen.dart';
 
 /// Đăng nhập bằng email / mật khẩu (luôn dùng được: tài khoản trên máy hoặc
-/// Supabase), Google / Facebook (khi có máy chủ), hoặc dùng thử không cần tài khoản.
+/// Supabase), Google (khi có máy chủ), hoặc dùng thử không cần tài khoản.
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
 

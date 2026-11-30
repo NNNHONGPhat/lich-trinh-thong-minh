@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_state.dart';
-import '../../config.dart';
 import '../../l10n/strings.dart';
 import '../../services/local_auth.dart';
 import '../../services/supabase_repository.dart';
@@ -211,7 +210,7 @@ class AuthMessage extends StatelessWidget {
   }
 }
 
-/// Nút "Tiếp tục với Google / Facebook" + đường phân cách "hoặc dùng email".
+/// Nút "Tiếp tục với Google" + đường phân cách "hoặc dùng email".
 class SocialSignInButtons extends StatefulWidget {
   const SocialSignInButtons({super.key, required this.onError});
 
@@ -233,7 +232,7 @@ class _SocialSignInButtonsState extends State<SocialSignInButtons> {
     }
     setState(() => _busy = provider);
     try {
-      // Mở trang đăng nhập của Google/Facebook; RootGate tự chuyển màn khi xong.
+      // Mở trang đăng nhập của Google; RootGate tự chuyển màn khi xong.
       await repo.signInWithProvider(provider);
     } catch (e) {
       widget.onError(authErrorMessage(s, e));
@@ -256,15 +255,6 @@ class _SocialSignInButtonsState extends State<SocialSignInButtons> {
           busy: _busy == OAuthProvider.google,
           onTap: available && _busy == null ? () => _signIn(OAuthProvider.google) : null,
         ),
-        if (AppConfig.facebookLogin) ...[
-          const SizedBox(height: 10),
-          _SocialButton(
-            logo: const _FacebookLogo(),
-            label: s.continueWithFacebook,
-            busy: _busy == OAuthProvider.facebook,
-            onTap: available && _busy == null ? () => _signIn(OAuthProvider.facebook) : null,
-          ),
-        ],
         if (!available)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -324,26 +314,6 @@ class _SocialButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _FacebookLogo extends StatelessWidget {
-  const _FacebookLogo();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(color: Color(0xFF1877F2), shape: BoxShape.circle),
-        alignment: Alignment.bottomCenter,
-        child: const Text(
-          'f',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            height: 1.15,
-            fontWeight: FontWeight.w800,
-            fontFamily: 'Arial',
-          ),
-        ),
-      );
 }
 
 class _GoogleLogo extends StatelessWidget {

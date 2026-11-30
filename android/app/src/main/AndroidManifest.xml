@@ -40,7 +40,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Deep link quay lại app sau khi đăng nhập Google/Facebook (Supabase OAuth) -->
+            <!-- Deep link quay lại app sau khi đăng nhập Google (Supabase OAuth) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

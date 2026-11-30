@@ -53,7 +53,7 @@ class SupabaseRepository extends Repository {
   @override
   Future<void> signOut() => client.auth.signOut();
 
-  /// Deep link đưa người dùng quay lại app sau khi đăng nhập Google/Facebook.
+  /// Deep link đưa người dùng quay lại app sau khi đăng nhập Google.
   /// Phải khai báo trong Supabase > Authentication > URL Configuration > Redirect URLs,
   /// AndroidManifest.xml và ios/Runner/Info.plist.
   static const mobileRedirect = 'io.lichtrinh.app://login-callback';
@@ -61,10 +61,10 @@ class SupabaseRepository extends Repository {
   @override
   bool get supportsSocialSignIn => true;
 
-  /// Đăng nhập Google / Facebook qua trang đăng nhập của nhà cung cấp.
+  /// Đăng nhập Google qua trang đăng nhập của nhà cung cấp.
   Future<bool> signInWithProvider(OAuthProvider provider) => client.auth.signInWithOAuth(
         provider,
-        redirectTo: kIsWeb ? null : mobileRedirect,
+        redirectTo: kIsWeb ? webRedirect(Uri.base) : mobileRedirect,
         authScreenLaunchMode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
       );
 
@@ -192,3 +192,6 @@ class SupabaseRepository extends Repository {
   Future<void> addFeedback(FeedbackEvent event) =>
       client.from('feedback_events').insert({...event.toJson(), 'user_id': _uid});
 }
+
+/// Địa chỉ quay về sau khi đăng nhập Google trên web: đúng trang app đang mở, bỏ ?query và #fragment.
+String webRedirect(Uri base) => base.replace(query: '', fragment: '').toString().replaceAll(RegExp(r'[?#]+$'), '');
