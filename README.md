@@ -4,8 +4,26 @@
 
 - **Tải và dùng thử:** https://lichtrinhthongminh.github.io
 - **Nền tảng:** Android (APK), web (iPhone, iPad, máy tính)
-- **Sinh viên:** [Nhóm đồ án-TT-11]
-- **Giảng viên hướng dẫn:** [LÊ QUỐC ANH]
+- **Phiên bản:** 1.11.0
+
+## Thông tin đồ án
+
+| | |
+|---|---|
+| **Trường** | Trường Đại học Giao thông Vận tải TP. Hồ Chí Minh (UTH) |
+| **Viện** | Viện Công nghệ thông tin và Điện, điện tử |
+| **Môn học** | Đồ án thực tế công nghệ phần mềm |
+| **Mã lớp HP** | 012012213903 |
+| **Giảng viên hướng dẫn** | Lê Quốc Anh |
+| **Nhóm thực hiện** | Nhóm 11 |
+
+Thành viên nhóm:
+
+1. Nguyễn Ngọc Hồng Phát
+2. Trần Lương Minh Nghĩa
+3. Trần Thị Ánh Nguyệt
+4. Huỳnh Thanh Nhân
+5. Nguyễn Thanh Hùng
 
 ## Bài toán
 
@@ -50,6 +68,21 @@ AppState (lib/app_state.dart)
 ```
 
 `RootGate` quyết định màn hiển thị: giới thiệu, đăng nhập, đặt mật khẩu mới, khai báo nhịp sinh hoạt hoặc màn chính.
+
+## Sơ đồ thiết kế
+
+File gốc mở bằng draw.io: [docs/uml/so-do-uml.drawio](docs/uml/so-do-uml.drawio)
+
+| Loại | Sơ đồ |
+|---|---|
+| Use case | [Use case](docs/uml/use-case.png) |
+| Kiến trúc | [Kiến trúc hệ thống](docs/uml/kien-truc.png), [Luồng màn hình](docs/uml/luong-man-hinh.png) |
+| Lớp | [Tài khoản](docs/uml/lop-tai-khoan.png), [Thói quen](docs/uml/lop-thoi-quen.png), [Chuyến đi](docs/uml/lop-chuyen-di.png) |
+| Tuần tự | [Đăng nhập](docs/uml/tuan-tu-dang-nhap.png), [Khôi phục mật khẩu](docs/uml/tuan-tu-khoi-phuc-mat-khau.png), [Check-in](docs/uml/tuan-tu-check-in.png), [Tạo chuyến đi](docs/uml/tuan-tu-tao-chuyen.png) |
+| Hoạt động | [Xếp lịch một ngày](docs/uml/hoat-dong-xep-lich.png) |
+| Cơ sở dữ liệu | [Lược đồ quan hệ](docs/uml/co-so-du-lieu.png) |
+
+![Kiến trúc hệ thống](docs/uml/kien-truc.png)
 
 ## Thuật toán
 
@@ -98,12 +131,21 @@ Lược đồ nằm ở [supabase/schema.sql](supabase/schema.sql): `profiles`, 
 
 ## Chạy dự án
 
+Không cần cài gì: mở [bản web](https://lichtrinhthongminh.github.io/app/) hoặc tải APK ở [trang tải](https://lichtrinhthongminh.github.io).
+
+Chạy từ mã nguồn:
+
+1. Cài [Git](https://git-scm.com/downloads) và [Flutter 3.50](https://docs.flutter.dev/install). Muốn chạy trên Android thì cài thêm Android Studio và JDK 17.
+2. Tải mã nguồn và chạy bản web:
+
 ```bash
+git clone https://github.com/NNNHONGPhat/lich-trinh-thong-minh.git
+cd lich-trinh-thong-minh
 flutter pub get
-flutter run
+flutter run -d chrome
 ```
 
-Không có cấu hình máy chủ thì app chạy ở chế độ lưu trên máy. Để dùng Supabase:
+Không có cấu hình máy chủ thì app chạy ở chế độ lưu trên máy: vẫn đăng ký, tạo thói quen và chuyến đi được, nhưng không có đăng nhập Google, khôi phục mật khẩu và đồng bộ. Để dùng Supabase:
 
 1. Tạo dự án Supabase và chạy `supabase/schema.sql` trong SQL Editor.
 2. Authentication → URL Configuration → Redirect URLs: thêm `io.lichtrinh.app://login-callback` và địa chỉ bản web.
@@ -136,6 +178,7 @@ lib/
   screens/    các màn hình
   services/   nghiệp vụ, lưu trữ, nhắc nhở, vị trí
   ui/         thành phần giao diện dùng chung
+docs/uml/     sơ đồ thiết kế
 assets/       dữ liệu, ảnh, font, logo
 supabase/     lược đồ cơ sở dữ liệu
 test/         kiểm thử tự động
@@ -146,7 +189,7 @@ tool/         script thu thập dữ liệu
 
 - Giá là ước tính, nhiều địa điểm chưa có ảnh riêng hoặc giờ mở cửa xác thực.
 - Bản web không nhắc khi đã đóng, và chưa có app iOS trên App Store.
-- "Trời mưa" và "Trễ giờ" do người dùng bấm, chưa nối dữ liệu thời tiết và giao thông.
+- "Trời mưa" và "Trễ giờ" do người dùng bấm, chưa nối dữ liệu thời tiết và giao thông. Dời giờ chưa kiểm tra lại giờ đóng cửa.
 - Hoàn tác xoá thói quen không khôi phục lịch sử check-in trên máy chủ.
 - Chất lượng gợi ý chưa được đánh giá bằng khảo sát người dùng.
 
