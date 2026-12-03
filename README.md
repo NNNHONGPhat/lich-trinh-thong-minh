@@ -22,7 +22,7 @@ Thành viên nhóm:
 1. Nguyễn Ngọc Hồng Phát
 2. Trần Lương Minh Nghĩa
 3. Trần Thị Ánh Nguyệt
-4. Huỳnh Thanh Nhân
+4. Huỳnh Thanh Nhân    
 5. Nguyễn Thanh Hùng
 
 ## Bài toán
